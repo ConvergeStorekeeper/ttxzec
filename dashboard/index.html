@@ -1,0 +1,2797 @@
+<!-- 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="google" content="notranslate" />
+  <meta name="theme-color" content="#0e1116" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Radar" />
+  <meta name="description" content="DUP Market Radar — phone panel for your host radar. Not financial advice." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <title>DUP Market Radar</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --border: #2a3340;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3d9cf0;
+      --pos: #3fb950;
+      --neg: #f85149;
+      --warn: #d29922;
+      --mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --sans: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 20px 24px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.35rem; font-weight: 650; letter-spacing: 0.02em; }
+    h1 span { color: var(--accent); font-weight: 500; }
+    .meta { color: var(--muted); font-size: 0.85rem; font-family: var(--mono); }
+    .disclaimer {
+      padding: 8px 24px;
+      color: var(--warn);
+      font-size: 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    nav.pages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0c1016;
+    }
+    button.nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.88rem;
+      border-radius: 2px;
+    }
+    button.nav-btn:hover { color: var(--text); border-color: var(--border); }
+    button.nav-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: #152030;
+    }
+    nav.sectors {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    nav.sectors.visible { display: flex; }
+    button.tab {
+      background: #12171f;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.82rem;
+      border-radius: 2px;
+    }
+    button.tab:hover {
+      color: var(--text);
+      border-color: #3d4a5c;
+      background: #182029;
+    }
+    button.tab.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: #152030;
+    }
+    main { padding: 16px 24px 40px; }
+    section.view { display: none; }
+    section.view.active { display: block; }
+    .method { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; max-width: 960px; line-height: 1.45; }
+    .help, .watchbox {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      max-width: 1100px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .help h2, .watchbox h2 { margin: 0 0 8px; font-size: 0.95rem; font-weight: 650; }
+    .watchbox { background: #122018; border-color: #2a4a38; }
+    .watchbox h2 { color: var(--pos); }
+    .watchbox .note, .help .note { color: var(--muted); font-size: 0.8rem; margin-top: 8px; }
+    .help ul, .watchlist { margin: 6px 0 0 18px; padding: 0; }
+    .help li, .watchlist li { margin: 4px 0; }
+    .help .key { color: var(--accent); font-family: var(--mono); font-size: 0.84rem; }
+    .trade-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-family: var(--mono);
+    }
+    .trade-status.ok { color: var(--pos); }
+    .trade-status.bad { color: var(--warn); }
+    .pos-bag {
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      color: var(--muted);
+      margin: -4px 0 14px;
+      white-space: pre-wrap;
+    }
+    .pos-bag .basis-fill { color: var(--pos); }
+    .pos-bag .basis-est { color: var(--warn); }
+    .trades-wrap { margin-top: 4px; }
+    .trades-wrap h2 {
+      font-size: 0.95rem;
+      font-weight: 650;
+      margin: 0 0 8px;
+    }
+    .trades-wrap .trades-meta {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      margin: 0 0 12px;
+    }
+    .trades-wrap .trades-block { margin-bottom: 18px; }
+    .trades-wrap .side-buy { color: var(--pos); font-weight: 650; }
+    .trades-wrap .pnl-pos { color: var(--pos); font-weight: 650; }
+    .trades-wrap .pnl-neg { color: var(--neg); font-weight: 650; }
+    .trades-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .trades-summary .chip {
+      background: var(--panel2, #161b22);
+      border: 1px solid var(--border, #30363d);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .trades-summary .chip .lbl {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-bottom: 2px;
+    }
+    .trades-summary .chip .val {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+    }
+    .trades-summary .chip.chip-net {
+      grid-column: 1 / -1;
+      border-color: var(--border, #30363d);
+      background: var(--panel, #0d1117);
+    }
+    .trades-summary .chip.chip-net .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .trades-wrap .side-sell { color: var(--neg); font-weight: 650; }
+    .trades-wrap .ok-false { color: var(--warn); }
+    .errors {
+      color: var(--neg);
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:hover td { background: #121821; }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+    .flags { color: var(--warn); font-size: 0.75rem; }
+    .setup-buy, .setup-long { color: var(--pos); font-weight: 600; }
+    .setup-fade { color: var(--warn); font-weight: 600; }
+    .setup-short { color: var(--neg); font-weight: 600; }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button.refresh, button.primary {
+      background: var(--accent);
+      color: #041018;
+      border: none;
+      padding: 6px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    button.auto-off, button.auto-on, button.auto-kill {
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    button.auto-off {
+      background: #1a2330;
+      color: var(--muted);
+      border-color: var(--border);
+    }
+    button.auto-on {
+      background: #1a3a28;
+      color: var(--pos);
+      border-color: #2a5a40;
+    }
+    button.auto-kill {
+      background: #3a1a1a;
+      color: var(--neg);
+      border-color: #5a2a2a;
+    }
+    button.auto-kill:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    button.refresh:disabled, button.primary:disabled { opacity: 0.5; cursor: wait; }
+    button.buy, button.sell {
+      border: 1px solid var(--border);
+      background: #1a2330;
+      color: var(--text);
+      padding: 4px 8px;
+      font: inherit;
+      font-size: 0.78rem;
+      cursor: pointer;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+    button.buy { border-color: #2a4a38; color: var(--pos); }
+    button.sell { border-color: #4a2a2a; color: var(--neg); }
+    button.buy:disabled, button.sell:disabled { opacity: 0.35; cursor: not-allowed; }
+    .trades-wrap button.sell-now {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 650;
+      min-width: 4.5rem;
+    }
+    .trades-find-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 0 0 10px;
+    }
+    .trades-find-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    #tradesFindInput {
+      flex: 1 1 10rem;
+      min-width: 8rem;
+      max-width: 18rem;
+      background: var(--panel2, #161b22);
+      border: 1px solid var(--border, #30363d);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.95rem;
+    }
+    .trades-find-out {
+      border: 1px solid var(--border, #30363d);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--panel2, #161b22);
+      min-height: 3rem;
+    }
+    .trades-find-card {
+      display: grid;
+      gap: 8px;
+    }
+    .trades-find-card .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: baseline;
+    }
+    .trades-find-card .sym {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .trades-find-card .meta { color: var(--muted); font-size: 0.82rem; }
+    .trades-find-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .trades-find-actions input[type="text"],
+    .trades-find-actions input[type="number"] {
+      width: 6.5rem;
+      background: #0d1117;
+      border: 1px solid var(--border, #30363d);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font: inherit;
+    }
+    .trades-find-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+    a { color: var(--accent); }
+    .empty { color: var(--muted); padding: 24px 0; }
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      width: min(440px, 100%);
+      padding: 18px;
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    .modal label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    .modal input {
+      width: 100%;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font: inherit;
+    }
+    .modal .row { display: flex; gap: 8px; margin-top: 16px; }
+    .modal .row button { flex: 1; }
+    .modal .warn { color: var(--warn); font-size: 0.8rem; margin-top: 10px; }
+    .modal .out {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      white-space: pre-wrap;
+      color: var(--muted);
+    }
+    button.ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .lang-switch { display: inline-flex; gap: 4px; margin-right: 8px; }
+    .lang-switch button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      font: inherit;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .lang-switch button.active {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .ops-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+      max-width: 1100px;
+    }
+    @media (max-width: 800px) { .ops-panel { grid-template-columns: 1fr; } }
+    .ops-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      font-size: 0.85rem;
+    }
+    .ops-card h2 { margin: 0 0 8px; font-size: 0.92rem; }
+    .ops-card .clock-grid {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2px 12px;
+    }
+    .ops-card .fx-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    .ops-card input, .ops-card select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      font: inherit;
+      max-width: 110px;
+    }
+    .ops-card .fx-out {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
+    .markets-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      max-width: 1100px;
+      margin-bottom: 8px;
+    }
+    .markets-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      align-items: baseline;
+    }
+    .markets-head h2 { margin: 0; font-size: 0.95rem; }
+    .markets-meta { color: var(--muted); font-size: 0.75rem; font-family: var(--mono); }
+    #marketsTableWrap { overflow-x: auto; max-height: min(70vh, 720px); overflow-y: auto; }
+    #marketsTableWrap table { margin: 0; }
+    #marketsTableWrap th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+    .chg-bar {
+      display: inline-block;
+      height: 6px;
+      border-radius: 1px;
+      vertical-align: middle;
+      margin-left: 8px;
+      max-width: 80px;
+    }
+    /* PWA / Android panel */
+    body {
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      padding-left: env(safe-area-inset-left, 0);
+      padding-right: env(safe-area-inset-right, 0);
+    }
+    header { padding-top: max(12px, env(safe-area-inset-top, 0px)); }
+    .pwa-banner {
+      display: none;
+      padding: 8px 24px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: #0c1016;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pwa-banner.show { display: flex; }
+    .pwa-banner button {
+      background: #152030;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 0.8rem;
+      min-height: 40px;
+      cursor: pointer;
+    }
+    @media (max-width: 720px) {
+      header { padding: 12px 14px 10px; gap: 8px; }
+      h1 { font-size: 1.15rem; }
+      .disclaimer, .pwa-banner, nav.pages, nav.sectors { padding-left: 14px; padding-right: 14px; }
+      button.nav-btn, button.tab, .toolbar button, .auto-off, .refresh {
+        min-height: 44px;
+        padding: 10px 14px;
+      }
+      .toolbar { width: 100%; justify-content: flex-start; }
+      main { padding: 12px 14px 28px; }
+      .modal { width: min(100%, 420px); margin: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+      table { font-size: 0.78rem; }
+      td .actions button { min-height: 40px; }
+    }
+    @media (display-mode: standalone) {
+      .pwa-banner { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DUP <span>Market Radar</span></h1>
+      <div class="meta" id="status" data-i18n="loading">загрузка…</div>
+    </div>
+    <div class="toolbar">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="langRu" data-lang="ru">RU</button>
+        <button type="button" id="langEn" data-lang="en">EN</button>
+      </div>
+      <button class="auto-off" id="autoToggle" type="button" data-i18n-title="auto_title">Автоисполнение: OFF</button>
+      <button class="auto-kill" id="autoKill" type="button" data-i18n-title="kill_title" title="Аварийный стоп автоисполнения">СТОП</button>
+      <button class="refresh" id="refresh" type="button" data-i18n="refresh">Обновить</button>
+    </div>
+  </header>
+  <div class="pwa-banner" id="pwaBanner" role="status">
+    <span id="pwaBannerText" data-i18n="pwa_hint">Можно установить как приложение (пульт к радару на компе).</span>
+    <button type="button" id="pwaInstall" data-i18n="pwa_install">Установить</button>
+  </div>
+  <div class="disclaimer" id="disclaimer" data-i18n="disclaimer">
+    Watchlist · ручные Купить/Продать · авто ON/OFF (спот/мемы/листинги, без фьючерсов). Не финансовый совет.
+  </div>
+  <nav class="pages" id="pageNav" aria-label="Pages">
+    <button type="button" class="nav-btn active" data-view="watchlist" data-i18n="nav_watchlist">Watchlist</button>
+    <button type="button" class="nav-btn" data-view="trades" data-i18n="nav_trades">Сделки</button>
+    <button type="button" class="nav-btn" data-view="markets" data-i18n="nav_markets">Markets ~6m</button>
+    <button type="button" class="nav-btn" data-view="ops" data-i18n="nav_ops">Ops</button>
+    <button type="button" class="nav-btn" data-view="help" data-i18n="nav_help">Help</button>
+  </nav>
+  <nav class="sectors visible" id="tabs" aria-label="Sectors"></nav>
+  <main>
+    <section class="view active" id="view-watchlist">
+      <div class="trade-status" id="tradeStatus">торговля: …</div>
+      <div class="trade-status" id="autoStatus">авто: …</div>
+      <div class="trade-status" id="tgStatus">telegram: …</div>
+      <div class="pos-bag" id="posBag" hidden></div>
+      <div class="watchbox" id="watchbox"></div>
+      <div class="method" id="method"></div>
+      <div class="errors" id="errors"></div>
+      <div id="table"></div>
+    </section>
+
+    <section class="view" id="view-trades">
+      <div class="trades-wrap">
+        <h2 data-i18n="trades_title">Сделки · купил / продал</h2>
+        <p class="trades-meta" id="tradesMeta" data-i18n="trades_note">Открытые позиции + последние события (ручные и авто). Не прогноз будущих входов.</p>
+        <div class="trades-summary" id="tradesSummary" aria-live="polite"></div>
+        <div class="trades-block trades-find-block">
+          <h2 data-i18n="trades_find_title">Найти монету · купить / продать</h2>
+          <div class="trades-find-bar">
+            <label class="trades-find-label" for="tradesFindInput" data-i18n="trades_find_label">Найти</label>
+            <input id="tradesFindInput" type="search" autocomplete="off" spellcheck="false"
+              placeholder="DOT / SOL / PIEVERSE…" data-i18n-placeholder="trades_find_ph" />
+            <button type="button" class="primary" id="tradesFindBtn" data-i18n="trades_find_go">Показать</button>
+          </div>
+          <div id="tradesFindOut" class="trades-find-out"><div class="empty" data-i18n="trades_find_empty">Введи тикер — покажем mark и кнопки.</div></div>
+        </div>
+        <div class="trades-block">
+          <h2 data-i18n="trades_open">Открытые позиции</h2>
+          <div id="tradesOpenWrap"><div class="empty">…</div></div>
+        </div>
+        <div class="trades-block">
+          <h2 data-i18n="trades_daily_title">Отчёт по суткам (UTC)</h2>
+          <p class="trades-meta" data-i18n="trades_daily_note">Вложено = сумма покупок за день. P/L = закрытые сделки в этот день.</p>
+          <div id="tradesDailyWrap"><div class="empty">…</div></div>
+        </div>
+        <div class="trades-block">
+          <h2 data-i18n="trades_closed">Закрытые сделки (купить → продать)</h2>
+          <div id="tradesClosedWrap"><div class="empty">…</div></div>
+        </div>
+        <div class="trades-block">
+          <h2 data-i18n="trades_log">Журнал</h2>
+          <div id="tradesLogWrap"><div class="empty">…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-markets">
+      <div class="markets-wrap">
+        <div class="markets-head">
+          <h2 data-i18n="markets_title">Markets · топ-100 · ~6м</h2>
+          <div class="markets-meta" id="marketsMeta">…</div>
+        </div>
+        <div id="marketsTableWrap"><div class="empty">…</div></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-ops">
+      <div class="ops-panel">
+        <div class="ops-card">
+          <h2 data-i18n="world_clock">Мировое время</h2>
+          <div class="clock-grid" id="worldClock">…</div>
+          <p class="note" style="color:var(--muted);font-size:0.75rem;margin:8px 0 0" data-i18n="clock_note">фиксированные UTC-смещения (без DST)</p>
+        </div>
+        <div class="ops-card">
+          <h2 data-i18n="fx_title">Обмен валют (ECB + НБРБ)</h2>
+          <div class="fx-row">
+            <input id="fxAmount" type="text" value="100" aria-label="amount" />
+            <select id="fxFrom" aria-label="from">
+              <option>USD</option><option>EUR</option><option>GBP</option>
+              <option>JPY</option><option>CHF</option><option>CNY</option>
+              <option>RUB</option>
+              <option selected>BYN</option>
+            </select>
+            <span>→</span>
+            <select id="fxTo" aria-label="to">
+              <option selected>USD</option><option>EUR</option><option>GBP</option>
+              <option>JPY</option><option>CHF</option><option>CNY</option>
+              <option>RUB</option>
+              <option>BYN</option>
+            </select>
+            <button class="ghost" type="button" id="fxGo" data-i18n="fx_go">Конвертировать</button>
+          </div>
+          <div class="fx-out" id="fxOut"></div>
+        </div>
+        <div class="ops-card">
+          <h2 data-i18n="api_key_title">Radar API key (для вкладки Сделки)</h2>
+          <p class="note" style="color:var(--muted);font-size:0.75rem;margin:0 0 8px" data-i18n="api_key_note">
+            Тот же RADAR_API_KEY из .env. Без него позиции в UI скрыты. Ключ только в браузере (localStorage), на сервер как секрет не уходит кроме заголовка запросов.
+          </p>
+          <div class="fx-row">
+            <input id="apiKeyInput" type="password" autocomplete="off" placeholder="RADAR_API_KEY" aria-label="radar api key" style="min-width:12rem;flex:1" />
+            <button class="ghost" type="button" id="apiKeySave" data-i18n="api_key_save">Сохранить</button>
+            <button class="ghost" type="button" id="apiKeyClear" data-i18n="api_key_clear">Очистить</button>
+          </div>
+          <div class="fx-out" id="apiKeyOut"></div>
+        </div>
+        <div class="ops-card">
+          <h2 data-i18n="pnl_title">Paper PnL journal</h2>
+          <div class="fx-row">
+            <button class="ghost" type="button" id="pnlRefresh" data-i18n="pnl_refresh">Обновить</button>
+          </div>
+          <div class="fx-out" id="pnlOut">…</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-help">
+      <div class="help">
+        <h2 data-i18n="help_title">Как читать / ручная торговля</h2>
+        <ul id="helpList">
+          <li data-i18n="help_1"><span class="key">Score</span> — насколько монета выделяется. Не гарантия прибыли.</li>
+          <li data-i18n="help_2"><span class="key">Смотреть лонг (откат)</span> — рост уже был; ждать откат, не гнаться за пиком.</li>
+          <li data-i18n="help_3"><span class="key">Смотреть отскок</span> — после дампа; агрессивно и рискованно.</li>
+          <li data-i18n="help_4"><span class="key">Купить / Продать</span> — ручной режим. Превью → подтверждение. Работает и при Автоисполнение OFF, и при ON.</li>
+          <li data-i18n="help_5"><span class="key">Автоисполнение: ON/OFF</span> — opt-in. Если ON + keys + dry_run=false, Radar сам шлёт market buy/sell по сигналам спот/мемы/листинги без диалога. <b>Фьючерсы никогда.</b> По умолчанию OFF. Кнопка <span class="key">СТОП</span> — kill-switch.</li>
+          <li data-i18n="help_6">Авто-покупка: setup «лонг/откат» или новый листинг, score ≥ порога, без риск-флагов. Авто-продажа: fade-watch или стоп-лосс % от входа (см. config). Лимиты: размер ордера, max позиций, дневной notional/число сделок, cooldown.</li>
+          <li data-i18n="help_7">Нужен <span class="key">.env</span> с ключами KuCoin. <span class="key">auto_trade.dry_run: true</span> = лог без ордеров (Автоисполнение не «armed»).</li>
+          <li data-i18n="help_8"><span class="key">Telegram</span> — алерты + /time /fx /lang. Токен и chat id в <span class="key">.env</span>.</li>
+          <li data-i18n="help_9"><span class="key">PWA / Android</span> — установи дашборд как приложение (Chrome → «На экран»). Это пульт к радару на хосте, не сервер в телефоне.</li>
+          <li data-i18n="help_10"><span class="key">Сделки</span> — журнал реальных buy/sell и открытые позиции, не список «что купит завтра».</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 id="modalTitle">Ручной ордер</h3>
+      <div class="meta" id="modalSymbol"></div>
+      <label id="amountLabel" for="amount">Сумма</label>
+      <input id="amount" type="number" min="0" step="any" />
+      <p class="warn" id="modalWarn">
+        Это ручной market-ордер на KuCoin spot — нужен превью и подтверждение.
+        Автоисполнение (если ON и armed) ставит ордера отдельно по циклу, не через этот диалог.
+      </p>
+      <div class="row">
+        <button class="ghost" type="button" id="modalCancel">Отмена</button>
+        <button class="ghost" type="button" id="modalPreview">Превью</button>
+        <button class="primary" type="button" id="modalConfirm">Подтвердить ордер</button>
+      </div>
+      <div class="out" id="modalOut"></div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      ru: {
+        loading: "загрузка…",
+        refresh: "Обновить",
+        auto_title: "Автоисполнение спот (без фьючерсов) — opt-in",
+        kill_title: "Аварийный стоп: выключить автоисполнение и зафиксировать kill-switch",
+        disclaimer: "Watchlist · ручные Купить/Продать · Автоисполнение ON/OFF (спот/мемы/листинги, без фьючерсов). Не финансовый совет.",
+        world_clock: "Мировое время",
+        clock_note: "фиксированные UTC-смещения (без DST)",
+        fx_title: "Обмен валют (ECB + НБРБ)",
+        fx_go: "Конвертировать",
+        pnl_title: "Paper PnL journal",
+        pnl_refresh: "Обновить",
+        api_key_title: "Radar API key (для вкладки Сделки)",
+        api_key_note: "Тот же RADAR_API_KEY из .env. Без него позиции в UI скрыты. Хранится в браузере (localStorage).",
+        api_key_save: "Сохранить",
+        api_key_clear: "Очистить",
+        api_key_saved: "Ключ сохранён. Открой «Сделки» или нажми Обновить.",
+        api_key_cleared: "Ключ очищен.",
+        api_key_bad: "Ключ слишком короткий (нужно ≥8 символов).",
+        api_key_present: "Ключ уже задан (маскирован).",
+        nav_watchlist: "Watchlist",
+        nav_trades: "Сделки",
+        nav_markets: "Markets ~6m",
+        nav_ops: "Ops",
+        nav_help: "Help",
+        trades_title: "Сделки · купил / продал",
+        trades_note: "Открытые позиции + последние события (ручные и авто). Не прогноз будущих входов.",
+        trades_open: "Открытые позиции",
+        trades_log: "Журнал",
+        trades_empty_pos: "Нет открытых позиций.",
+        trades_empty_log: "Пока нет записей buy/sell.",
+        trades_need_key: "Нужен radar_api_key в Local Storage (как для snapshot).",
+        trades_closed: "Закрытые сделки (купить → продать)",
+        trades_empty_closed: "Пока нет закрытых пар buy→sell.",
+        trades_sum_bought: "Куплено",
+        trades_sum_sold: "Продано",
+        trades_sum_earned: "Заработано",
+        trades_sum_lost: "Потеряно",
+        trades_sum_open: "В позициях",
+        trades_sum_net: "Сейчас (закрытые)",
+        trades_col_qty: "КОЛ-ВО",
+        trades_col_buy_px: "ЦЕНА ПОКУПКИ",
+        trades_col_buy_usdt: "КУПИЛ USDT",
+        trades_col_sell_px: "ЦЕНА ПРОДАЖИ",
+        trades_col_sell_usdt: "ПРОДАЛ USDT",
+        trades_col_pnl: "ПРИБЫЛЬ USDT",
+        trades_col_cum: "ИТОГО USDT",
+        trades_col_mark: "СЕЙЧАС",
+        trades_col_upnl: "P/L СЕЙЧАС",
+        trades_col_act: "ДЕЙСТВИЕ",
+        trades_sell_now: "Продать",
+        trades_selling: "Продаю…",
+        trades_sold_ok: "Продано",
+        trades_sell_fail: "Ошибка продажи",
+        trades_find_title: "Найти монету · купить / продать",
+        trades_find_label: "Найти",
+        trades_find_ph: "DOT / SOL / PIEVERSE…",
+        trades_find_go: "Показать",
+        trades_find_empty: "Введи тикер — покажем mark и кнопки.",
+        trades_find_buy_usdt: "USDT",
+        trades_find_buy: "Купить",
+        trades_find_sell: "Продать всё",
+        trades_find_buying: "Покупаю…",
+        trades_find_bought: "Куплено",
+        trades_find_no_mark: "Mark не найден — проверь тикер (спот USDT).",
+        trades_find_bal: "Баланс",
+        trades_find_open: "В сумке",
+        trades_sum_open_upnl: "Открытые P/L",
+        trades_sum_note: "ИТОГО — накопительный результат с старта live-денег. Найти = быстрый buy/sell без диалога.",
+        trades_daily_title: "Отчёт по суткам (UTC)",
+        trades_daily_note: "Вложено = сумма покупок за день. P/L = закрытые сделки в этот день.",
+        trades_daily_empty: "Пока нет суточных данных.",
+        trades_daily_day: "ДЕНЬ",
+        trades_daily_invested: "ВЛОЖЕНО USDT",
+        trades_daily_sold: "ПРОДАНО USDT",
+        trades_daily_pnl: "P/L USDT",
+        trades_daily_rounds: "СДЕЛОК",
+        trades_daily_wl: "W/L",
+        markets_title: "Markets · топ-100 · ~6м",
+        help_title: "Как читать / ручная торговля",
+        help_1: "<span class=\"key\">Score</span> — насколько монета выделяется. Не гарантия прибыли.",
+        help_2: "<span class=\"key\">Смотреть лонг (откат)</span> — рост уже был; ждать откат, не гнаться за пиком.",
+        help_3: "<span class=\"key\">Смотреть отскок</span> — после дампа; агрессивно и рискованно.",
+        help_4: "<span class=\"key\">Купить / Продать</span> — ручной режим. Превью → подтверждение.",
+        help_5: "<span class=\"key\">Автоисполнение: ON/OFF</span> — opt-in market buy/sell по спот/мемы/листинги без диалога (нужны keys + dry_run=false). <b>Фьючерсы никогда.</b> <span class=\"key\">СТОП</span> = kill-switch.",
+        help_6: "Авто-покупка: лонг/откат или листинг; авто-продажа: fade или стоп-лосс. Лимиты размера / позиций / дня / cooldown.",
+        help_7: "Нужен <span class=\"key\">.env</span> с ключами KuCoin. <span class=\"key\">auto_trade.dry_run: true</span> = лог без ордеров (не armed).",
+        help_8: "<span class=\"key\">Telegram</span> — алерты + /time /fx /lang. Токен в <span class=\"key\">.env</span>.",
+        help_9: "<span class=\"key\">PWA / Android</span> — установи дашборд как приложение (Chrome → «На экран»). Это пульт к радару на хосте, не сервер в телефоне. Автоторговля на телефоне не переносится.",
+        help_10: "<span class=\"key\">Сделки</span> — журнал реальных buy/sell и открытые позиции, не список «что купит завтра».",
+        pwa_hint: "Можно установить как приложение (пульт к радару на компе).",
+        pwa_install: "Установить",
+        sectors: {
+          spot_alts: "Спот альты", futures: "Фьючерсы", futures_long: "Фьючерсы лонг",
+          futures_short: "Фьючерсы шорт", memes: "Мемы", stables: "Стейблы",
+          listings: "Листинги", whales: "Киты",
+        },
+      },
+      en: {
+        loading: "loading…",
+        refresh: "Refresh",
+        auto_title: "Auto-execute spot (no futures) — opt-in",
+        kill_title: "Emergency stop: disable auto-execute and latch kill-switch",
+        disclaimer: "Watchlist · manual Buy/Sell · Auto-execute ON/OFF (spot/memes/listings, no futures). Not financial advice.",
+        world_clock: "World clock",
+        clock_note: "fixed UTC offsets (no DST)",
+        fx_title: "FX (ECB + NBRB)",
+        fx_go: "Convert",
+        pnl_title: "Paper PnL journal",
+        pnl_refresh: "Refresh",
+        api_key_title: "Radar API key (for Trades tab)",
+        api_key_note: "Same RADAR_API_KEY from .env. Without it, positions stay hidden in the UI. Stored in browser localStorage.",
+        api_key_save: "Save",
+        api_key_clear: "Clear",
+        api_key_saved: "Key saved. Open Trades or hit Refresh.",
+        api_key_cleared: "Key cleared.",
+        api_key_bad: "Key too short (need ≥8 characters).",
+        api_key_present: "Key already set (masked).",
+        nav_watchlist: "Watchlist",
+        nav_trades: "Trades",
+        nav_markets: "Markets ~6m",
+        nav_ops: "Ops",
+        nav_help: "Help",
+        trades_title: "Trades · bought / sold",
+        trades_note: "Open positions + recent events (manual and auto). Not a forecast of future entries.",
+        trades_open: "Open positions",
+        trades_log: "Journal",
+        trades_empty_pos: "No open positions.",
+        trades_empty_log: "No buy/sell records yet.",
+        trades_need_key: "Need radar_api_key in Local Storage (same as snapshot).",
+        trades_closed: "Closed trades (buy → sell)",
+        trades_empty_closed: "No closed buy→sell pairs yet.",
+        trades_sum_bought: "Bought",
+        trades_sum_sold: "Sold",
+        trades_sum_earned: "Earned",
+        trades_sum_lost: "Lost",
+        trades_sum_open: "In positions",
+        trades_sum_net: "Now (closed)",
+        trades_col_qty: "QTY",
+        trades_col_buy_px: "BUY PRICE",
+        trades_col_buy_usdt: "BUY USDT",
+        trades_col_sell_px: "SELL PRICE",
+        trades_col_sell_usdt: "SELL USDT",
+        trades_col_pnl: "PROFIT USDT",
+        trades_col_cum: "TOTAL USDT",
+        trades_col_mark: "MARK NOW",
+        trades_col_upnl: "P/L NOW",
+        trades_col_act: "ACTION",
+        trades_sell_now: "Sell",
+        trades_selling: "Selling…",
+        trades_sold_ok: "Sold",
+        trades_sell_fail: "Sell failed",
+        trades_find_title: "Find coin · buy / sell",
+        trades_find_label: "Find",
+        trades_find_ph: "DOT / SOL / PIEVERSE…",
+        trades_find_go: "Show",
+        trades_find_empty: "Type a ticker — mark + trade buttons.",
+        trades_find_buy_usdt: "USDT",
+        trades_find_buy: "Buy",
+        trades_find_sell: "Sell all",
+        trades_find_buying: "Buying…",
+        trades_find_bought: "Bought",
+        trades_find_no_mark: "Mark not found — check ticker (spot USDT).",
+        trades_find_bal: "Balance",
+        trades_find_open: "Open bag",
+        trades_sum_open_upnl: "Open P/L",
+        trades_sum_note: "TOTAL — running closed P/L since live-money start. Find = instant buy/sell, no dialog.",
+        trades_daily_title: "Daily report (UTC)",
+        trades_daily_note: "Invested = buys that day. P/L = closed rounds that day.",
+        trades_daily_empty: "No daily rows yet.",
+        trades_daily_day: "DAY",
+        trades_daily_invested: "INVESTED USDT",
+        trades_daily_sold: "SOLD USDT",
+        trades_daily_pnl: "P/L USDT",
+        trades_daily_rounds: "ROUNDS",
+        trades_daily_wl: "W/L",
+        markets_title: "Markets · top-100 · ~6m",
+        help_title: "How to read / manual trade",
+        help_1: "<span class=\"key\">Score</span> — how unusual the coin looks. Not a profit guarantee.",
+        help_2: "<span class=\"key\">Buy-watch (pullback)</span> — move already happened; wait for a dip.",
+        help_3: "<span class=\"key\">Fade-watch</span> — after a dump; aggressive and risky.",
+        help_4: "<span class=\"key\">Buy / Sell</span> — manual mode. Preview → confirm.",
+        help_5: "<span class=\"key\">Auto-execute: ON/OFF</span> — opt-in market buy/sell on spot/memes/listings without the dialog (needs keys + dry_run=false). <b>Never futures.</b> <span class=\"key\">STOP</span> = kill-switch.",
+        help_6: "Auto-buy: pullback or listing; auto-sell: fade or stop-loss. Size / positions / daily / cooldown rails.",
+        help_7: "Needs KuCoin keys in <span class=\"key\">.env</span>. <span class=\"key\">auto_trade.dry_run: true</span> = log only (not armed).",
+        help_8: "<span class=\"key\">Telegram</span> — alerts + /time /fx /lang. Token in <span class=\"key\">.env</span>.",
+        help_9: "<span class=\"key\">PWA / Android</span> — install the dashboard (Chrome → Add to Home). Phone is a remote panel; radar stays on your host. Auto-trade is not moved to the phone.",
+        help_10: "<span class=\"key\">Trades</span> — real buy/sell journal and open bags, not “what it will buy next”.",
+        pwa_hint: "Install as an app (remote panel to your host radar).",
+        pwa_install: "Install",
+        sectors: {
+          spot_alts: "Spot alts", futures: "Futures", futures_long: "Futures long",
+          futures_short: "Futures short", memes: "Memes", stables: "Stables",
+          listings: "Listings", whales: "Whales",
+        },
+      },
+    };
+
+    function getLang() {
+      try {
+        const v = localStorage.getItem("radar_lang");
+        if (v === "en" || v === "ru") return v;
+      } catch (_) {}
+      return "ru";
+    }
+    function setLang(lang) {
+      const lg = lang === "en" ? "en" : "ru";
+      try { localStorage.setItem("radar_lang", lg); } catch (_) {}
+      document.documentElement.lang = lg;
+      applyI18n();
+      loadWorldClock();
+      renderTabs();
+      if (state.snap) render();
+      const h = (location.hash || "").replace(/^#/, "");
+      if (h === "trades") loadTrades();
+    }
+    function t(key) {
+      const pack = I18N[getLang()] || I18N.ru;
+      return pack[key] != null ? pack[key] : key;
+    }
+    function applyI18n() {
+      const lg = getLang();
+      const pack = I18N[lg] || I18N.ru;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const k = el.getAttribute("data-i18n");
+        if (pack[k] != null) el.innerHTML = pack[k];
+      });
+      document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+        const k = el.getAttribute("data-i18n-title");
+        if (pack[k] != null) el.title = pack[k];
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        const k = el.getAttribute("data-i18n-placeholder");
+        if (pack[k] != null) el.setAttribute("placeholder", pack[k]);
+      });
+      document.getElementById("langRu").classList.toggle("active", lg === "ru");
+      document.getElementById("langEn").classList.toggle("active", lg === "en");
+    }
+    function sectorList() {
+      const pack = I18N[getLang()] || I18N.ru;
+      return Object.keys(pack.sectors).map((id) => ({ id, label: pack.sectors[id] }));
+    }
+
+    async function loadWorldClock() {
+      const box = document.getElementById("worldClock");
+      try {
+        const res = await fetchTimeout("/api/ops/worldtime?lang=" + encodeURIComponent(getLang()));
+        const data = await res.json();
+        if (!data.ok) throw new Error("clock fail");
+        box.innerHTML = (data.cities || []).map((c) =>
+          `<span>${esc(c.label)}</span><span>${esc(c.ymd)} ${esc(c.hhmmss)}</span>`
+        ).join("");
+      } catch (e) {
+        box.textContent = String(e);
+      }
+    }
+
+    async function runFx() {
+      const out = document.getElementById("fxOut");
+      const amount = document.getElementById("fxAmount").value;
+      const from = document.getElementById("fxFrom").value;
+      const to = document.getElementById("fxTo").value;
+      out.textContent = "…";
+      try {
+        const q = new URLSearchParams({ amount, from_ccy: from, to_ccy: to });
+        const res = await fetchTimeout("/api/ops/fx?" + q.toString());
+        const data = await res.json();
+        if (!res.ok) {
+          out.textContent = typeof data.detail === "string" ? data.detail : JSON.stringify(data);
+          return;
+        }
+        const scale = data.scale || 1000000;
+        const fmt = (m) => {
+          const whole = Math.trunc(m / scale);
+          const frac = String(Math.abs(m % scale)).padStart(6, "0").replace(/0+$/, "");
+          return frac ? whole + "." + frac : String(whole);
+        };
+        out.textContent =
+          fmt(data.amount_in_micros) + " " + data.from + " → " +
+          fmt(data.amount_out_micros) + " " + data.to +
+          "\nrate=" + fmt(data.rate_micros) + " · " + (data.source || "");
+      } catch (e) {
+        out.textContent = String(e);
+      }
+    }
+
+    function fmtUsdtMicros(m, scale) {
+      const s = scale || 1000000;
+      const n = Number(m || 0);
+      const whole = Math.trunc(n / s);
+      const frac = String(Math.abs(n % s)).padStart(6, "0").replace(/0+$/, "");
+      const core = frac ? whole + "." + frac : String(whole);
+      return n < 0 && whole >= 0 ? "-" + core.replace(/^-/, "") : core;
+    }
+
+    async function loadPnlJournal() {
+      const out = document.getElementById("pnlOut");
+      if (!out) return;
+      out.textContent = "…";
+      try {
+        const res = await fetchTimeout("/api/trade/journal?days=14", { headers: apiHeaders(false) }, 15000);
+        const data = await res.json();
+        if (!res.ok) {
+          out.textContent = typeof data.detail === "string" ? data.detail : JSON.stringify(data);
+          return;
+        }
+        const scale = data.quote_scale || 1000000;
+        const days = data.by_day || [];
+        let body = "realized=" + fmtUsdtMicros(data.realized_pnl_usdt_micros, scale) +
+          " · unrealized=" + fmtUsdtMicros(data.unrealized_pnl_usdt_micros, scale) +
+          " · total=" + fmtUsdtMicros(data.total_pnl_usdt_micros, scale) +
+          "\nopen=" + (data.open_count || 0) + " · closed=" + (data.closed_count || 0) +
+          " · persist=" + data.persist_ok;
+        if (!days.length) {
+          body += "\n(no closed trades in window)";
+        } else {
+          body += "\n" + days.slice(-14).map((d) =>
+            d.day + "  " + fmtUsdtMicros(d.realized_pnl_usdt_micros, scale) +
+            "  n=" + d.closed_count + "  W/L=" + d.wins + "/" + d.losses
+          ).join("\n");
+        }
+        out.textContent = body;
+      } catch (e) {
+        out.textContent = String(e);
+      }
+    }
+
+    function bpsToPctLabel(bps) {
+      if (bps == null || Number.isNaN(Number(bps))) return "—";
+      const v = Number(bps) / 100;
+      const sign = v > 0 ? "+" : "";
+      return sign + v.toFixed(1) + "%";
+    }
+
+    function fmtUsdPrice(priceI) {
+      if (priceI == null) return "—";
+      const v = Number(priceI) / 100000000;
+      if (!Number.isFinite(v)) return "—";
+      if (v >= 1000) return v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      if (v >= 1) return v.toPrecision(4);
+      return v.toPrecision(3);
+    }
+
+    function fmtMcap(mcapI) {
+      if (mcapI == null || Number(mcapI) <= 0) return "—";
+      const usd = Number(mcapI) / 1e6;
+      if (usd >= 1e12) return (usd / 1e12).toFixed(2) + "T";
+      if (usd >= 1e9) return (usd / 1e9).toFixed(2) + "B";
+      if (usd >= 1e6) return (usd / 1e6).toFixed(2) + "M";
+      if (usd >= 1e3) return (usd / 1e3).toFixed(1) + "K";
+      return String(Math.round(usd));
+    }
+
+    function chgBarWidth(bps) {
+      const abs = Math.min(100, Math.abs(Number(bps || 0)) / 150);
+      return Math.max(2, abs).toFixed(0);
+    }
+
+    function renderMarketsTable(payload) {
+      const wrap = document.getElementById("marketsTableWrap");
+      const meta = document.getElementById("marketsMeta");
+      if (!wrap || !meta) return;
+      const coins = ((payload && payload.coins) || [])
+        .filter((c) => c && c.symbol)
+        .slice()
+        .sort((a, b) => Number(a.rank || 9999) - Number(b.rank || 9999))
+        .slice(0, 100);
+      const stale = payload && payload.stale ? " · STALE" : "";
+      const age = payload && payload.age_ms != null ? ` · age=${Math.floor(payload.age_ms / 1000)}s` : "";
+      meta.textContent =
+        `n=${coins.length} · ${payload.period_label || "~6m"} · src=${payload.source || "—"}${stale}${age}` +
+        (payload.error ? ` · err=${payload.error}` : "");
+      if (!coins.length) {
+        wrap.innerHTML = '<div class="empty">нет данных</div>';
+        return;
+      }
+      let rows = "";
+      for (const c of coins) {
+        const bps = Number(c.change_6m_bps || 0);
+        const pct = bpsToPctLabel(c.change_6m_bps);
+        const cls = bps > 0 ? "pos" : (bps < 0 ? "neg" : "");
+        const barColor = bps > 0 ? "var(--pos)" : (bps < 0 ? "var(--neg)" : "var(--muted)");
+        rows += `<tr>
+          <td class="num">${esc(c.rank != null ? c.rank : "—")}</td>
+          <td><strong>${esc(c.symbol)}</strong></td>
+          <td>${esc(c.name || "")}</td>
+          <td class="num">$${esc(fmtUsdPrice(c.price_i))}</td>
+          <td class="num ${cls}">${esc(pct)}<span class="chg-bar" style="width:${chgBarWidth(bps)}px;background:${barColor}"></span></td>
+          <td class="num">${esc(fmtMcap(c.market_cap_i))}</td>
+        </tr>`;
+      }
+      wrap.innerHTML =
+        `<table><thead><tr>
+          <th>#</th><th>Symbol</th><th>Name</th><th>Price</th><th>~6m</th><th>Mcap</th>
+        </tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    async function loadMarkets(force = false) {
+      const meta = document.getElementById("marketsMeta");
+      try {
+        const res = await fetchTimeout("/api/ops/bubbles" + (force ? "?force=true" : ""), {}, 25000);
+        const data = await res.json();
+        if (!res.ok && !data.coins) {
+          if (meta) meta.textContent = typeof data.detail === "string" ? data.detail : "markets fail";
+          return;
+        }
+        renderMarketsTable(data);
+      } catch (e) {
+        if (meta) meta.textContent = String(e);
+      }
+    }
+
+    const VIEWS = ["watchlist", "trades", "markets", "ops", "help"];
+
+    function setView(name) {
+      if (!VIEWS.includes(name)) name = "watchlist";
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === name);
+      });
+      document.querySelectorAll("section.view").forEach((v) => {
+        v.classList.toggle("active", v.id === "view-" + name);
+      });
+      const tabs = document.getElementById("tabs");
+      if (tabs) tabs.classList.toggle("visible", name === "watchlist");
+      try {
+        if (location.hash.replace(/^#/, "") !== name) {
+          history.replaceState(null, "", "#" + name);
+        }
+      } catch (_) { /* soft */ }
+      if (name === "markets") loadMarkets(false);
+      if (name === "trades") loadTrades();
+      if (name === "ops") {
+        loadWorldClock();
+        loadPnlJournal();
+      }
+    }
+
+    const SECTORS = sectorList();
+
+    const SETUP_RU = {
+      "buy-watch": { label: "Смотреть лонг (откат)", cls: "setup-buy", kind: "buy" },
+      "fade-watch": { label: "Смотреть отскок (после падения)", cls: "setup-fade", kind: "fade" },
+      "long": { label: "Лонг (watch)", cls: "setup-long", kind: "buy" },
+      "short": { label: "Шорт (watch)", cls: "setup-short", kind: "short" },
+      "peg-monitor": { label: "Монитор пега", cls: "", kind: "other" },
+      "new-listing-watch": { label: "Новый листинг (watch)", cls: "setup-buy", kind: "buy" },
+    };
+
+    let state = {
+      sector: "spot_alts",
+      snap: null,
+      tradeReady: false,
+      autoOn: false,
+      autoArmed: false,
+      killSwitch: false,
+      etag: null,
+    };
+    let modal = { symbol: null, side: null, venue: null, clientOid: null };
+
+    function newClientOid() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return "radar-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function apiHeaders(json = true) {
+      const h = {};
+      if (json) h["Content-Type"] = "application/json";
+      try {
+        const k = (localStorage.getItem("radar_api_key") || "").trim();
+        // Match server API_KEY_MIN/MAX — never send junk/oversize
+        if (k.length >= 8 && k.length <= 256) h["X-Radar-Api-Key"] = k;
+      } catch (_) { /* private mode */ }
+      return h;
+    }
+
+    /** Soft-refuse hung API: AbortController timeout (ms). */
+    const FETCH_TIMEOUT_MS = 20000;
+    async function fetchTimeout(url, opts = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    /** Escape untrusted snapshot/API strings before innerHTML. Soft-cap length. */
+    function esc(s) {
+      let t = String(s == null ? "" : s);
+      if (t.length > 4096) t = t.slice(0, 4096) + "…";
+      return t
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /** Only https:// URLs; empty if unsafe. */
+    function safeHref(u) {
+      const s = String(u || "").trim();
+      if (!/^https:\/\//i.test(s)) return "";
+      return esc(s);
+    }
+
+    function setupInfo(code) {
+      if (!code) return { label: "—", cls: "", kind: "other" };
+      if (SETUP_RU[code]) return SETUP_RU[code];
+      if (String(code).startsWith("whale-")) {
+        const side = String(code).replace("whale-", "");
+        return {
+          label: side === "buy" ? "Кит: крупные покупки" : side === "sell" ? "Кит: крупные продажи" : "Кит",
+          cls: side === "buy" ? "setup-buy" : "setup-short",
+          kind: side === "buy" ? "buy" : "short",
+        };
+      }
+      return { label: code, cls: "", kind: "other" };
+    }
+
+    // Integer fixed-point display (no float money logic)
+    const PRICE_SCALE = 100000000;
+    const QUOTE_SCALE = 1000000;
+    const BASE_SCALE = 100000000;
+
+    function scaledToStr(n, scale) {
+      if (n === null || n === undefined) return "—";
+      const neg = n < 0;
+      let v = Math.abs(Math.trunc(n));
+      const whole = Math.floor(v / scale);
+      let frac = String(v % scale).padStart(String(scale - 1).length, "0").replace(/0+$/, "");
+      let s = frac ? `${whole}.${frac}` : String(whole);
+      return neg && s !== "0" ? "-" + s : s;
+    }
+
+    function fmtPriceI(pi) {
+      return scaledToStr(pi, PRICE_SCALE);
+    }
+
+    function fmtQuoteI(qi) {
+      if (qi === null || qi === undefined) return "—";
+      // compact USDT from micros
+      const usdt_i = Math.trunc(qi); // micros
+      const abs = Math.abs(usdt_i);
+      if (abs >= 1e6 * QUOTE_SCALE) return (usdt_i / (1e6 * QUOTE_SCALE)).toFixed(2) + "M";
+      if (abs >= 1e3 * QUOTE_SCALE) return (usdt_i / (1e3 * QUOTE_SCALE)).toFixed(1) + "k";
+      return scaledToStr(usdt_i, QUOTE_SCALE);
+    }
+
+    function fmtBps(bps) {
+      if (bps === null || bps === undefined) return "—";
+      const sign = bps > 0 ? "+" : bps < 0 ? "-" : "";
+      const a = Math.abs(Math.trunc(bps));
+      return `${sign}${Math.floor(a / 100)}.${String(a % 100).padStart(2, "0")}%`;
+    }
+
+    function fmtScoreCenti(c) {
+      if (c === null || c === undefined) return "—";
+      const n = Math.trunc(c);
+      const sign = n < 0 ? "-" : "";
+      const a = Math.abs(n);
+      return `${sign}${Math.floor(a / 100)}.${String(a % 100).padStart(2, "0")}`;
+    }
+
+    /** Human decimal string → scaled int (no float multiply). */
+    function parseScaled(str, fracDigits) {
+      const s = String(str || "").trim().replace(",", ".");
+      const m = s.match(/^(\d+)(?:\.(\d+))?$/);
+      if (!m) return null;
+      const frac = (m[2] || "").slice(0, fracDigits).padEnd(fracDigits, "0");
+      const n = Number(m[1] + frac);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+
+    function pctClass(bps) {
+      if (bps === null || bps === undefined) return "num";
+      return "num " + (bps >= 0 ? "pos" : "neg");
+    }
+
+    function entryRu(r) {
+      const setup = r.setup;
+      const p = r.price_i;
+      if (p == null) return r.entry_hint || "—";
+      if (setup === "buy-watch" || setup === "long" || setup === "new-listing-watch") {
+        const lo = Math.floor((p * 985) / 1000);
+        return `Ждать откат примерно к ${fmtPriceI(lo)}–${fmtPriceI(p)}`;
+      }
+      if (setup === "fade-watch") {
+        const hi = Math.floor((p * 1015) / 1000);
+        return `Зона возможного отскока ${fmtPriceI(p)}–${fmtPriceI(hi)}`;
+      }
+      if (setup === "short") {
+        const hi = Math.floor((p * 1015) / 1000);
+        return `Шорт-watch · отбой ${fmtPriceI(p)}–${fmtPriceI(hi)}`;
+      }
+      return r.entry_hint || "—";
+    }
+
+    /** Futures watch exit (TP / invalidate). Spot/other → em dash. */
+    function exitRu(r) {
+      if (r && r.exit_hint) {
+        const h = String(r.exit_hint);
+        if (r.setup === "long") {
+          return h
+            .replace(/^TP watch /i, "TP ≈ ")
+            .replace(/; invalidate </i, "; стоп-watch <");
+        }
+        if (r.setup === "short") {
+          return h
+            .replace(/^TP watch /i, "TP ≈ ")
+            .replace(/; invalidate >/i, "; стоп-watch >");
+        }
+        return h;
+      }
+      const setup = r && r.setup;
+      const p = r && r.price_i;
+      if (p == null) return "—";
+      if (setup === "long") {
+        const tpLo = Math.floor((p * 1015) / 1000);
+        const tpHi = Math.floor((p * 1030) / 1000);
+        const inv = Math.floor((p * 990) / 1000);
+        return `TP ≈ ${fmtPriceI(tpLo)}–${fmtPriceI(tpHi)}; стоп-watch <${fmtPriceI(inv)}`;
+      }
+      if (setup === "short") {
+        const tpHi = Math.floor((p * 985) / 1000);
+        const tpLo = Math.floor((p * 970) / 1000);
+        const inv = Math.floor((p * 1010) / 1000);
+        return `TP ≈ ${fmtPriceI(tpLo)}–${fmtPriceI(tpHi)}; стоп-watch >${fmtPriceI(inv)}`;
+      }
+      return "—";
+    }
+
+    function canTradeRow(r) {
+      // Manual KuCoin spot only — never futures / DEX / stables / whales
+      if (!r || !r.symbol) return false;
+      if (r.market === "futures" || r.market === "dex") return false;
+      if (r.venue === "dexscreener" || r.venue === "coingecko") return false;
+      if (state.sector === "stables" || state.sector === "whales") return false;
+      if (state.sector === "futures" || state.sector === "futures_long" || state.sector === "futures_short") return false;
+      return true;
+    }
+
+    function openTrade(symbol, side, venue) {
+      modal = { symbol, side, venue, clientOid: newClientOid() };
+      document.getElementById("modalTitle").textContent =
+        side === "buy" ? "Купить (KuCoin spot, market)" : "Продать (KuCoin spot, market)";
+      document.getElementById("modalSymbol").textContent =
+        `${symbol}` + (venue ? ` · источник сигнала: ${venue}` : "") +
+        (state.tradeReady ? " · ключи OK" : " · ключи НЕ настроены");
+      document.getElementById("amountLabel").textContent =
+        side === "buy" ? "Сумма в USDT (сколько потратить)" : "Количество монеты (base size)";
+      document.getElementById("amount").value = side === "buy" ? "10" : "";
+      document.getElementById("modalOut").textContent = "";
+      document.getElementById("modalBg").classList.add("open");
+    }
+
+    function closeTrade() {
+      document.getElementById("modalBg").classList.remove("open");
+      modal.clientOid = null;
+    }
+
+    async function sendOrder(confirm) {
+      const raw = document.getElementById("amount").value;
+      const out = document.getElementById("modalOut");
+      if (!modal.symbol || !modal.side) return;
+      if (!modal.clientOid) modal.clientOid = newClientOid();
+      const body = {
+        symbol: modal.symbol,
+        side: modal.side,
+        confirm: !!confirm,
+        client_oid: modal.clientOid,
+        reconcile: true,
+      };
+      if (modal.side === "buy") {
+        const micros = parseScaled(raw, 6); // USDT → micros
+        if (micros == null) {
+          out.textContent = "Укажи сумму USDT > 0 (целое/десятичное)";
+          return;
+        }
+        body.quote_usdt_micros = micros;
+      } else {
+        const sizeI = parseScaled(raw, 8); // base → 1e8
+        if (sizeI == null) {
+          out.textContent = "Укажи количество base > 0";
+          return;
+        }
+        body.base_size_i = sizeI;
+      }
+
+      out.textContent = confirm ? "отправляю ордер…" : "превью…";
+      try {
+        const res = await fetchTimeout("/api/trade/order", {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify(body),
+        }, 30000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 429) {
+            const ra = res.headers.get("Retry-After") || "?";
+            out.textContent = `rate limit — Retry-After=${ra}s · soft refuse`;
+            return;
+          }
+          const detail = data.detail;
+          out.textContent = "ошибка: " + (typeof detail === "string"
+            ? detail
+            : JSON.stringify(detail || data, null, 2));
+          // Soft refuse duplicate → mint fresh oid for intentional retry
+          if (confirm && detail && String(detail.message || detail).toLowerCase().includes("duplicate")) {
+            modal.clientOid = newClientOid();
+          }
+          return;
+        }
+        // Keep clientOid after live success — double-confirm soft-refuses as duplicate
+        let text = JSON.stringify(data, null, 2);
+        if (confirm && data.ok && !data.dry_run) {
+          text += "\n\nОрдер отправлен на KuCoin.";
+          const fill = data.fill || {};
+          if (fill.ok && fill.base_size_i != null) {
+            text += `\nFill reconcile: base_size_i=${fill.base_size_i} · basis=${fill.size_basis}`;
+          } else if (data.order_id && data.fill) {
+            text += `\nFill reconcile: FAIL · ${fill.message || "unreconciled"}`;
+          }
+        }
+        out.textContent = text;
+      } catch (e) {
+        out.textContent = "сеть: " + e;
+      }
+    }
+
+    function renderTabs() {
+      const nav = document.getElementById("tabs");
+      nav.innerHTML = "";
+      sectorList().forEach(s => {
+        const b = document.createElement("button");
+        b.className = "tab" + (s.id === state.sector ? " active" : "");
+        b.type = "button";
+        b.setAttribute("aria-pressed", s.id === state.sector ? "true" : "false");
+        b.textContent = s.label;
+        b.onclick = () => {
+          if (state.sector === s.id) return;
+          state.sector = s.id;
+          renderTabs();
+          render();
+        };
+        nav.appendChild(b);
+      });
+    }
+
+    function renderPosBag(at) {
+      const bag = document.getElementById("posBag");
+      const positions = (at && at.positions) || {};
+      const keys = Object.keys(positions);
+      if (!keys.length) {
+        bag.hidden = true;
+        bag.innerHTML = "";
+        return;
+      }
+      const lines = keys.map(sym => {
+        const p = positions[sym] || {};
+        const basis = String(p.size_basis || "—");
+        const cls = basis.indexOf("kucoin_fill") >= 0 ? "basis-fill"
+          : (basis.indexOf("estimat") >= 0 || basis.indexOf("unreconcil") >= 0 ? "basis-est" : "");
+        const size = p.base_size_i != null ? String(p.base_size_i) : "—";
+        const oid = p.order_id ? ` · oid=${esc(String(p.order_id).slice(0, 10))}` : "";
+        return `<div><span class="${cls}">${esc(sym)}</span> · base_size_i=${esc(size)} · <span class="${cls}">${esc(basis)}</span>${oid}</div>`;
+      });
+      bag.hidden = false;
+      bag.innerHTML = lines.join("");
+    }
+
+    function updateModalWarn(at) {
+      const el = document.getElementById("modalWarn");
+      if (!el) return;
+      const en = getLang() === "en";
+      const armed = !!(at && at.armed);
+      const autoOn = !!(at && (at.auto_execute || at.enabled));
+      const dry = !!(at && at.dry_run);
+      if (en) {
+        if (armed) {
+          el.textContent =
+            "This dialog is MANUAL only (preview → confirm). Auto-execute is ARMED: the radar cycle places KuCoin spot market buy/sell without this dialog.";
+        } else if (autoOn && dry) {
+          el.textContent =
+            "This dialog is MANUAL (preview → confirm). Auto-execute is ON but dry_run=true — cycle logs only, no live auto orders.";
+        } else {
+          el.textContent =
+            "This is a manual KuCoin spot market order — preview then confirm. Auto-execute is OFF; the radar will not place orders by itself.";
+        }
+      } else {
+        if (armed) {
+          el.textContent =
+            "Этот диалог — только РУЧНОЙ (превью → подтверждение). Автоисполнение ARMED: цикл Radar сам ставит market buy/sell на KuCoin spot без этого диалога.";
+        } else if (autoOn && dry) {
+          el.textContent =
+            "Этот диалог — РУЧНОЙ (превью → подтверждение). Автоисполнение ON, но dry_run=true — цикл только логирует, живых авто-ордеров нет.";
+        } else {
+          el.textContent =
+            "Это ручной market-ордер на KuCoin spot — нужен превью и подтверждение. Автоисполнение OFF: Radar сам ордера не ставит.";
+        }
+      }
+    }
+
+    function renderTradeStatus(snap) {
+      const el = document.getElementById("tradeStatus");
+      const autoEl = document.getElementById("autoStatus");
+      const btn = document.getElementById("autoToggle");
+      const killBtn = document.getElementById("autoKill");
+      const mt = (snap && snap.manual_trade) || {};
+      const at = (snap && snap.auto_trade) || {};
+      state.tradeReady = !!mt.configured;
+      state.autoOn = !!(at.auto_execute || at.enabled);
+      state.autoArmed = !!at.armed;
+      state.killSwitch = !!at.kill_switch;
+      if (mt.configured) {
+        el.className = "trade-status ok";
+        el.textContent = "ручные кнопки KuCoin: ключи найдены · работают всегда (с подтверждением)";
+      } else {
+        el.className = "trade-status bad";
+        el.textContent = "ручная торговля: нет .env ключей — превью можно, живой ордер нет";
+      }
+      const pos = at.open_positions != null ? at.open_positions : 0;
+      const persistOk = at.persistence_ok !== false;
+      const integ = at.positions_integrity || "—";
+      const persistTag = persistOk ? `persist=OK · integrity=${integ}` : `persist=СБОЙ · integrity=${integ}`;
+      const sha = at.positions_sha256 ? String(at.positions_sha256).slice(0, 8) : "";
+      const fillOn = at.fill_reconcile !== false;
+      const daily = at.daily || {};
+      const dailyTag = daily.day_utc
+        ? ` · day ${daily.buys || 0}/${daily.max_buys != null ? daily.max_buys : "—"} buys`
+        : "";
+      if (killBtn) {
+        killBtn.disabled = !!at.kill_switch && !state.autoOn;
+        killBtn.textContent = at.kill_switch ? "KILL ON" : "СТОП";
+      }
+      updateModalWarn(at);
+      if (at.kill_switch) {
+        autoEl.className = "trade-status bad";
+        autoEl.textContent =
+          `Автоисполнение: KILL · ${at.kill_reason || "latched"} · clear-kill затем ON · позиции=${pos}`;
+        btn.textContent = "Автоисполнение: OFF";
+        btn.className = "auto-off";
+        renderPosBag(at);
+        return;
+      }
+      if (!persistOk) {
+        autoEl.className = "trade-status bad";
+        autoEl.textContent =
+          `Автоисполнение заблокирован: файл позиций · ${persistTag} · ${at.persistence_error || ""}`;
+        btn.textContent = state.autoOn ? "Автоисполнение: ON?" : "Автоисполнение: OFF";
+        btn.className = "auto-off";
+        renderPosBag(at);
+        return;
+      }
+      if (at.enabled || at.auto_execute) {
+        const armedTag = at.armed ? "ARMED (живые ордера)" : (at.dry_run ? "dry_run (лог)" : "не armed");
+        autoEl.className = at.armed ? "trade-status ok" : "trade-status bad";
+        const sleeveMap = at.sleeves || {};
+        const sleeveBits = Object.keys(sleeveMap).map((k) => {
+          const u = (Number(sleeveMap[k]) || 0) / 1e6;
+          return `${k}=${u.toFixed(2)}`;
+        });
+        const sleeveTag =
+          at.sizing_mode === "equal_sleeves"
+            ? ` · рукава: ${sleeveBits.join(" / ") || "ещё не seeded"}`
+            : "";
+        autoEl.textContent =
+          `Автоисполнение: ON · ${armedTag} · сектора: ${(at.allowed_sectors || []).join(", ") || "—"} · ` +
+          `позиции=${pos} · ${persistTag}` +
+          (sha ? ` · sha=${sha}` : "") +
+          sleeveTag +
+          ` · fill_reconcile=${fillOn}` +
+          ` · dry_run=${!!at.dry_run}` +
+          dailyTag +
+          ` · фьючерсы исключены`;
+        btn.textContent = "Автоисполнение: ON";
+        btn.className = "auto-on";
+      } else {
+        autoEl.className = "trade-status bad";
+        autoEl.textContent =
+          `Автоисполнение: OFF · только ручные · позиции=${pos} · ${persistTag}` +
+          (sha ? ` · sha=${sha}` : "") +
+          ` · fill_reconcile=${fillOn}` +
+          dailyTag +
+          ` · фьючерсы не торгуются автоматом`;
+        btn.textContent = "Автоисполнение: OFF";
+        btn.className = "auto-off";
+      }
+      renderPosBag(at);
+      const tgEl = document.getElementById("tgStatus");
+      const tg = (snap && snap.telegram) || {};
+      if (tg.running) {
+        tgEl.className = "trade-status ok";
+        tgEl.textContent =
+          `telegram ON · chats=${tg.allowed_chats || 0} · watches=${(tg.watches && tg.watches.count) || 0}` +
+          (tg.watches && tg.watches.persist_ok === false ? " · watches persist=СБОЙ" : "");
+      } else if (tg.env_ready) {
+        tgEl.className = "trade-status bad";
+        tgEl.textContent = "telegram: secrets OK, но бот не running";
+      } else {
+        tgEl.className = "trade-status bad";
+        tgEl.textContent = "telegram OFF · задай TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID в .env";
+      }
+    }
+
+    async function toggleAuto() {
+      if (state.killSwitch && !state.autoOn) {
+        const clearMsg = getLang() === "en"
+          ? "Kill-switch is latched. Clear it first (does NOT enable auto-execute)?"
+          : "Kill-switch зафиксирован. Снять latch (Автоисполнение останется OFF)?";
+        if (!confirm(clearMsg)) return;
+        try {
+          const res = await fetchTimeout("/api/trade/auto/clear-kill", {
+            method: "POST",
+            headers: apiHeaders(true),
+            body: "{}",
+          }, 15000);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            alert(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data));
+            return;
+          }
+          if (state.snap) state.snap.auto_trade = data;
+          renderTradeStatus(state.snap || { auto_trade: data, manual_trade: {} });
+        } catch (e) {
+          alert("сеть: " + e);
+        }
+        return;
+      }
+      const next = !state.autoOn;
+      const msg = next
+        ? (getLang() === "en"
+          ? "Enable AUTO-EXECUTE on KuCoin spot (no futures)? Market buy/sell will fire from the cycle without the confirm dialog when dry_run=false and keys are present."
+          : "Включить АВТОИСПОЛНЕНИЕ KuCoin spot (без фьючерсов)? При dry_run=false и ключах market buy/sell пойдут сами по циклу без диалога подтверждения.")
+        : (getLang() === "en"
+          ? "Disable auto-execute? Manual Buy/Sell with confirm remains."
+          : "Выключить автоисполнение? Останутся только ручные Купить/Продать с подтверждением.");
+      if (!confirm(msg)) return;
+      try {
+        const res = await fetchTimeout("/api/trade/auto", {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify({ enabled: next }),
+        }, 15000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data));
+          return;
+        }
+        if (state.snap) state.snap.auto_trade = data;
+        renderTradeStatus(state.snap || { auto_trade: data, manual_trade: {} });
+      } catch (e) {
+        alert("сеть: " + e);
+      }
+    }
+
+    async function killAuto() {
+      const msg = getLang() === "en"
+        ? "EMERGENCY STOP: latch kill-switch and disable auto-execute immediately?"
+        : "АВАРИЙНЫЙ СТОП: сразу выключить автоисполнение и зафиксировать kill-switch?";
+      if (!confirm(msg)) return;
+      try {
+        const res = await fetchTimeout("/api/trade/auto/kill", {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify({ reason: "ui_emergency_stop" }),
+        }, 15000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data));
+          return;
+        }
+        if (state.snap) state.snap.auto_trade = data;
+        renderTradeStatus(state.snap || { auto_trade: data, manual_trade: {} });
+      } catch (e) {
+        alert("сеть: " + e);
+      }
+    }
+
+    function renderWatchbox(rows) {
+      const box = document.getElementById("watchbox");
+      if (state.sector === "stables") {
+        box.innerHTML = `<h2>Стейблы</h2><p>Монитор пега к $1, не сигнал «покупай рост».</p><p class="note">Не финансовый совет.</p>`;
+        return;
+      }
+      if (state.sector === "whales") {
+        box.innerHTML = `<h2>Киты</h2><p>Крупные сделки по размеру. Не smart-money labels.</p><p class="note">Не финансовый совет.</p>`;
+        return;
+      }
+      const buyish = rows.filter(r => setupInfo(r.setup).kind === "buy" && !(r.risk_flags || []).length).slice(0, 5);
+      const fadeish = rows.filter(r => setupInfo(r.setup).kind === "fade" && !(r.risk_flags || []).length).slice(0, 3);
+      let html = `<h2>Что смотреть сейчас (watchlist)</h2>`;
+      if (!buyish.length && !fadeish.length) {
+        html += `<p>Нет чистых кандидатов без риск-флагов.</p>`;
+      } else {
+        if (buyish.length) {
+          html += `<p><b>Ближе к лонгу после отката:</b></p><ol class="watchlist">`;
+          buyish.forEach(r => {
+            html += `<li><b>${esc(r.symbol)}</b> (${esc(r.venue)}) · score ${esc(fmtScoreCenti(r.score_centi))} · Δ ${esc(fmtBps(r.change_bps))} · ${esc(entryRu(r))}</li>`;
+          });
+          html += `</ol>`;
+        }
+        if (fadeish.length) {
+          html += `<p><b>Отскок после падения:</b></p><ol class="watchlist">`;
+          fadeish.forEach(r => {
+            html += `<li><b>${esc(r.symbol)}</b> (${esc(r.venue)}) · score ${esc(fmtScoreCenti(r.score_centi))} · Δ ${esc(fmtBps(r.change_bps))}</li>`;
+          });
+          html += `</ol>`;
+        }
+      }
+      const at = (state.snap && state.snap.auto_trade) || {};
+      const autoNote = at.armed
+        ? "Автоисполнение ARMED: цикл может ставить market-ордера сам. Кнопки справа — всё ещё ручные (с подтверждением)."
+        : "Кнопки Купить/Продать справа — только вручную (с подтверждением). Автоисполнение OFF или не armed.";
+      html += `<p class="note">${autoNote} Не финансовый совет.</p>`;
+      box.innerHTML = html;
+    }
+
+    function render() {
+      const snap = state.snap;
+      if (!snap) return;
+      renderTabs();
+      renderTradeStatus(snap);
+      const metaKey = state.sector.startsWith("futures") ? "futures" : state.sector;
+      const meta = (snap.sector_meta || {})[metaKey] || {};
+      document.getElementById("method").textContent =
+        (meta.title || state.sector) + " — " + (meta.method || "") +
+        (meta.poll_hint ? " · " + meta.poll_hint : "");
+      const errs = snap.errors || [];
+      document.getElementById("errors").textContent = errs.length ? errs.join("\n") : "";
+      document.getElementById("disclaimer").textContent =
+        snap.disclaimer ||
+        "Watchlist · ручные Купить/Продать · Автоисполнение opt-in (по умолчанию OFF). Не финансовый совет.";
+      const when = snap.generated_at ? new Date(snap.generated_at * 1000).toLocaleString() : "—";
+      const backend = snap.score_backend || "?";
+      const ens = snap.short_window_ensure || {};
+      const ensTag = ens.rounds != null
+        ? `ensure r${ens.rounds} spot=${ens.spot_fill_ratio ?? "—"} fut=${ens.fut_fill_ratio ?? "—"}`
+        : (ens.error ? "ensure=ERR" : "");
+      const mtfTag = snap.mtf_ensure_ok === false ? "mtf=FAIL" : (snap.mtf_ensure_ok === true ? "mtf=OK" : "");
+      const poll = snap.poll || {};
+      const due = Array.isArray(snap.due_groups) ? snap.due_groups.join(",") : "";
+      const pollTag = due ? `poll_due=${due}` : (poll.last_groups ? `poll=${JSON.stringify(poll.last_groups).slice(0,48)}` : "");
+      const circ = snap.circuit || {};
+      const circOpen = circ.open_remaining_ms && typeof circ.open_remaining_ms === "object"
+        ? Object.keys(circ.open_remaining_ms).length : 0;
+      const circTag = circOpen ? `circuit_open=${circOpen}` : "";
+      const scoreMs = snap.score_ms != null ? `${snap.score_ms}ms` : "—";
+      const dedupe = snap.dedupe || {};
+      const spotDrop = (dedupe.spot && dedupe.spot.dropped) || 0;
+      const http = snap.http_stats || {};
+      const httpTag = http.retries != null
+        ? `http get=${http.gets ?? 0}/retry=${http.retries}/429=${http.rate_limited ?? 0}`
+        : "";
+      document.getElementById("status").textContent =
+        `вселенная=${snap.universe_size ?? "—"} · скан=${snap.elapsed_ms != null ? snap.elapsed_ms + "ms" : (snap.elapsed_sec ?? "—") + "с"} · score=${backend}/${scoreMs}` +
+        (spotDrop ? ` · dedupe_spot=-${spotDrop}` : "") +
+        (httpTag ? ` · ${httpTag}` : "") +
+        ` · ${when}` +
+        (snap.ok ? "" : " · СБОЙ ДАННЫХ") +
+        (mtfTag ? " · " + mtfTag : "") +
+        (ensTag ? " · " + ensTag : "") +
+        (pollTag ? " · " + pollTag : "") +
+        (circTag ? " · " + circTag : "");
+
+      const rows = ((snap.sectors || {})[state.sector]) || [];
+      renderWatchbox(rows);
+      const el = document.getElementById("table");
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty">Нет кандидатов в этом скане.</div>';
+        return;
+      }
+      const head = `<table><thead><tr>
+        <th>#</th><th>Монета</th><th>Биржа</th><th>Цена</th><th>Δ%</th><th>MTF</th><th>Объём</th>
+        <th>Score</th><th>Что делать</th><th>Зона входа</th><th>Зона выхода</th><th>Риски</th><th>Сделка</th>
+      </tr></thead><tbody>`;
+      const fmtMtf = (r) => {
+        const m = r.metrics || {};
+        const parts = [];
+        if (m.change_bps_15m != null) parts.push("15m " + fmtBps(m.change_bps_15m));
+        if (m.change_bps_1h != null) parts.push("1h " + fmtBps(m.change_bps_1h));
+        if (m.change_bps_4h != null) parts.push("4h " + fmtBps(m.change_bps_4h));
+        if (m.age_hours != null) parts.push("age " + m.age_hours + "h");
+        if (m.live_venue && m.live_venue !== r.venue) parts.push("live@" + m.live_venue);
+        return parts.length ? parts.join(" · ") : "—";
+      };
+      const body = rows.map((r, i) => {
+        const href = safeHref(r.url);
+        const link = href
+          ? `<a href="${href}" target="_blank" rel="noopener">${esc(r.symbol)}</a>`
+          : esc(r.symbol || "—");
+        const s = setupInfo(r.setup);
+        const trade = canTradeRow(r)
+          ? `<button class="buy" type="button" data-sym="${esc(r.symbol)}" data-side="buy" data-venue="${esc(r.venue || "")}">Купить</button>` +
+            `<button class="sell" type="button" data-sym="${esc(r.symbol)}" data-side="sell" data-venue="${esc(r.venue || "")}">Продать</button>`
+          : "—";
+        const venue = esc(r.venue || "—") + (r.chain ? " / " + esc(r.chain) : "");
+        const flags = esc((r.risk_flags || []).join(", ") || "—");
+        const mtf = esc(fmtMtf(r));
+        return `<tr>
+          <td class="num">${i + 1}</td>
+          <td>${link}</td>
+          <td>${venue}</td>
+          <td class="num">${esc(fmtPriceI(r.price_i))}</td>
+          <td class="${pctClass(r.change_bps)}">${esc(fmtBps(r.change_bps))}</td>
+          <td class="flags">${mtf}</td>
+          <td class="num">${esc(fmtQuoteI(r.quote_volume_i))}</td>
+          <td class="num">${esc(fmtScoreCenti(r.score_centi))}</td>
+          <td class="${esc(s.cls)}">${esc(s.label)}</td>
+          <td>${esc(entryRu(r))}</td>
+          <td>${esc(exitRu(r))}</td>
+          <td class="flags">${flags}</td>
+          <td>${trade}</td>
+        </tr>`;
+      }).join("");
+      el.innerHTML = head + body + "</tbody></table>";
+      el.querySelectorAll("button.buy, button.sell").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openTrade(btn.dataset.sym, btn.dataset.side, btn.dataset.venue);
+        });
+      });
+    }
+
+    /** Position book is redacted on public snapshot — pull full auto status when API key is set. */
+    async function enrichTradeDetail() {
+      if (!state.snap) return;
+      let hasKey = false;
+      try { hasKey = !!localStorage.getItem("radar_api_key"); } catch (_) { /* private */ }
+      if (!hasKey) return;
+      try {
+        const res = await fetchTimeout("/api/trade/auto", { headers: apiHeaders(false) }, 15000);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok !== false) {
+          state.snap.auto_trade = data;
+        }
+      } catch (_) { /* soft — snapshot counts still shown */ }
+    }
+
+    function fmtEventTime(ms) {
+      const n = Number(ms || 0);
+      if (!n) return "—";
+      try {
+        return new Date(n).toLocaleString(getLang() === "en" ? "en-GB" : "ru-RU", { hour12: false });
+      } catch (_) {
+        return String(n);
+      }
+    }
+
+    function fmtBaseI(bi) {
+      return scaledToStr(bi, BASE_SCALE);
+    }
+
+    function baseAsset(sym) {
+      return String(sym || "").replace(/USDT$/i, "").replace(/USDC$/i, "") || "—";
+    }
+
+    function positionCostMicros(p) {
+      const deal = Number(p && p.deal_funds_micros);
+      if (Number.isFinite(deal) && deal > 0) return Math.trunc(deal);
+      const q = Number(p && p.quote_usdt_micros);
+      if (Number.isFinite(q) && q > 0) return Math.trunc(q);
+      return 0;
+    }
+
+    /** price_i from quote micros + base size (inverse of notional). */
+    function priceFromQuoteQty(quoteMicros, baseSizeI) {
+      const q = Math.trunc(Number(quoteMicros) || 0);
+      const b = Math.trunc(Number(baseSizeI) || 0);
+      if (q <= 0 || b <= 0) return null;
+      return Math.trunc((q * 10000000000) / b);
+    }
+
+    function eventProceedsMicros(ev) {
+      const a = Number(ev.quote_usdt_micros || 0);
+      if (Number.isFinite(a) && a > 0) return Math.trunc(a);
+      const b = Number(ev.deal_funds_micros || 0);
+      if (Number.isFinite(b) && b > 0) return Math.trunc(b);
+      return 0;
+    }
+
+    /**
+     * Pick open lot for a sell: prefer exact base_size_i match, else FIFO.
+     * Avoids orphan quote-only buys (e.g. 5 USDT stub) stealing a ~15 USDT exit.
+     */
+    function takeLotForSell(queue, sellQty) {
+      if (!queue || !queue.length) return null;
+      const q = Math.trunc(Number(sellQty) || 0);
+      if (q > 0) {
+        for (let j = 0; j < queue.length; j++) {
+          const b = Math.trunc(Number(queue[j].base_size_i) || 0);
+          if (b > 0 && b === q) return queue.splice(j, 1)[0];
+        }
+        // Within 2% size tolerance (fee dust)
+        let best = -1;
+        let bestDiff = Infinity;
+        for (let j = 0; j < queue.length; j++) {
+          const b = Math.trunc(Number(queue[j].base_size_i) || 0);
+          if (!(b > 0)) continue;
+          const diff = Math.abs(b - q);
+          if (diff <= Math.max(1, Math.trunc(q * 0.02)) && diff < bestDiff) {
+            best = j;
+            bestDiff = diff;
+          }
+        }
+        if (best >= 0) return queue.splice(best, 1)[0];
+      }
+      return queue.shift();
+    }
+
+    /** Live fills: size-aware lots with qty/price → closed rounds + PnL. */
+    function analyzeTradeEvents(events) {
+      const chron = Array.isArray(events) ? events.slice() : [];
+      let bought = 0;
+      let sold = 0;
+      let earned = 0;
+      let lost = 0;
+      const lots = Object.create(null);
+      const closed = [];
+      const annotated = [];
+      for (let i = 0; i < chron.length; i++) {
+        const ev = chron[i] || {};
+        let pnl = null;
+        const side = String(ev.side || "").toLowerCase();
+        const sym = String(ev.symbol || "").toUpperCase();
+        const msg = String(ev.message || "");
+        const liveOk =
+          ev.ok === true &&
+          !ev.dry_run &&
+          !ev.skipped &&
+          msg.indexOf("preview") < 0;
+        const qty = Math.trunc(Number(ev.base_size_i) || 0);
+        const proceeds = eventProceedsMicros(ev);
+        if (liveOk && side === "buy" && sym && proceeds > 0) {
+          // Quote-only stubs (no fill size) must not enter the lot queue —
+          // they caused fake ~100% ETH PnL when a later ~15 USDT sell matched a 5 USDT buy.
+          if (!(qty > 0)) {
+            annotated.push({ ev, pnl_micros: null });
+            continue;
+          }
+          bought += proceeds;
+          let entry = Number(ev.entry_price_i || 0);
+          if (!(entry > 0)) entry = priceFromQuoteQty(proceeds, qty) || 0;
+          if (!lots[sym]) lots[sym] = [];
+          lots[sym].push({
+            cost_micros: proceeds,
+            base_size_i: qty,
+            entry_price_i: entry > 0 ? Math.trunc(entry) : null,
+            at_ms: ev.at_ms,
+            source: ev.source,
+          });
+        } else if (liveOk && side === "sell" && sym) {
+          const queue = lots[sym] || [];
+          const lot = takeLotForSell(queue, qty);
+          let cost = lot
+            ? Math.trunc(Number(lot.cost_micros) || 0)
+            : Math.trunc(Number(ev.cost_usdt_micros) || 0);
+          let sellQ = proceeds;
+          if (!(sellQ > 0) && ev.realized_pnl_usdt_micros != null && cost > 0) {
+            sellQ = cost + Math.trunc(Number(ev.realized_pnl_usdt_micros) || 0);
+          }
+          // Engine/manual audited PnL wins over reconstructed FIFO when present.
+          if (ev.realized_pnl_usdt_micros != null && Number.isFinite(Number(ev.realized_pnl_usdt_micros))) {
+            pnl = Math.trunc(Number(ev.realized_pnl_usdt_micros));
+            if (cost <= 0 && sellQ > 0) cost = sellQ - pnl;
+          } else if (lot && sellQ > 0 && cost > 0) {
+            pnl = sellQ - cost;
+          }
+          // Refuse absurd reconstructed PnL (>50% on cost) without audited field —
+          // usually mismatched lot; leave pnl unknown rather than paint fake wins.
+          if (
+            pnl != null &&
+            ev.realized_pnl_usdt_micros == null &&
+            cost > 0 &&
+            Math.abs(pnl) > Math.trunc(cost * 0.5)
+          ) {
+            pnl = null;
+          }
+          if (sellQ > 0) sold += sellQ;
+          if (pnl != null) {
+            if (pnl >= 0) earned += pnl;
+            else lost += -pnl;
+          }
+          let exitPx = Number(ev.exit_price_i || 0);
+          const sellQty = qty > 0 ? qty : (lot && lot.base_size_i ? lot.base_size_i : null);
+          if (!(exitPx > 0) && sellQ > 0 && sellQty > 0) {
+            exitPx = priceFromQuoteQty(sellQ, sellQty) || 0;
+          }
+          if (lot || sellQ > 0 || pnl != null || ev.reason) {
+            closed.push({
+              at_ms: ev.at_ms,
+              symbol: sym,
+              source: ev.source,
+              base_size_i: sellQty,
+              entry_price_i: lot && lot.entry_price_i ? lot.entry_price_i : (ev.entry_price_i || null),
+              cost_micros: cost > 0 ? cost : null,
+              exit_price_i: exitPx > 0 ? Math.trunc(exitPx) : null,
+              sell_micros: sellQ > 0 ? sellQ : null,
+              pnl_micros: pnl,
+              reason: ev.reason || ev.message || "",
+            });
+          }
+        }
+        annotated.push({ ev, pnl_micros: pnl });
+      }
+      // Running total after each closed round (chronological).
+      let cum = 0;
+      for (let i = 0; i < closed.length; i++) {
+        const p = closed[i].pnl_micros;
+        if (p != null && Number.isFinite(Number(p))) cum += Math.trunc(Number(p));
+        closed[i].cum_pnl_micros = cum;
+      }
+      return {
+        bought_micros: bought,
+        sold_micros: sold,
+        earned_micros: earned,
+        lost_micros: lost,
+        net_micros: earned - lost,
+        closed,
+        annotated,
+      };
+    }
+
+    function openPositionsCostMicros(at) {
+      const positions = (at && at.positions) || {};
+      let total = 0;
+      Object.keys(positions).forEach((sym) => {
+        total += positionCostMicros(positions[sym] || {});
+      });
+      return total;
+    }
+
+    function renderTradesSummary(stats, openCostMicros, openUpnlMicros) {
+      const el = document.getElementById("tradesSummary");
+      if (!el) return;
+      const chip = (lbl, val, cls, extra) =>
+        `<div class="chip${extra ? " " + extra : ""}"><span class="lbl">${esc(lbl)}</span>` +
+        `<span class="val ${cls || ""}">${esc(val)}</span></div>`;
+      const uSigned = (m) => {
+        const n = Number(m || 0);
+        const body = fmtUsdtMicros(Math.abs(n), 1000000) + " USDT";
+        if (n > 0) return "+" + body;
+        if (n < 0) return "−" + body;
+        return body;
+      };
+      const u = (m) => fmtUsdtMicros(m, 1000000) + " USDT";
+      const net = Number(stats.net_micros || 0);
+      const netCls = net > 0 ? "pnl-pos" : (net < 0 ? "pnl-neg" : "");
+      const upnl = Number(openUpnlMicros || 0);
+      const upnlCls = upnl > 0 ? "pnl-pos" : (upnl < 0 ? "pnl-neg" : "");
+      el.innerHTML =
+        chip(t("trades_sum_net"), uSigned(net), netCls, "chip-net") +
+        chip(t("trades_sum_open_upnl"), uSigned(upnl), upnlCls) +
+        chip(t("trades_sum_bought"), u(stats.bought_micros)) +
+        chip(t("trades_sum_sold"), u(stats.sold_micros)) +
+        chip(t("trades_sum_earned"), u(stats.earned_micros), "pnl-pos") +
+        chip(t("trades_sum_lost"), u(stats.lost_micros), "pnl-neg") +
+        chip(t("trades_sum_open"), u(openCostMicros)) +
+        `<div class="chip" style="grid-column:1/-1"><span class="lbl">${esc(t("trades_sum_note"))}</span></div>`;
+    }
+
+    function renderTradesOpen(at) {
+      const wrap = document.getElementById("tradesOpenWrap");
+      if (!wrap) return;
+      const positions = (at && at.positions) || {};
+      const keys = Object.keys(positions);
+      if (!keys.length) {
+        wrap.innerHTML = `<div class="empty">${esc(t("trades_empty_pos"))}</div>`;
+        return;
+      }
+      const head =
+        "<table><thead><tr>" +
+        "<th>SYMBOL</th>" +
+        "<th>" + esc(t("trades_col_qty")) + "</th>" +
+        "<th>" + esc(t("trades_col_buy_px")) + "</th>" +
+        "<th>" + esc(t("trades_col_buy_usdt")) + "</th>" +
+        "<th>" + esc(t("trades_col_mark")) + "</th>" +
+        "<th>" + esc(t("trades_col_upnl")) + "</th>" +
+        "<th>" + esc(t("trades_col_act")) + "</th>" +
+        "<th>BASIS</th><th>ORDER</th>" +
+        "</tr></thead><tbody>";
+      const body = keys.map((sym) => {
+        const p = positions[sym] || {};
+        const basis = String(p.size_basis || "—");
+        const cls = basis.indexOf("kucoin_fill") >= 0 ? "basis-fill"
+          : (basis.indexOf("estimat") >= 0 || basis.indexOf("unreconcil") >= 0 ? "basis-est" : "");
+        const qtyI = Number(p.base_size_i || 0);
+        const qty = qtyI > 0
+          ? (fmtBaseI(qtyI) + " " + baseAsset(sym))
+          : "—";
+        const oid = p.order_id ? String(p.order_id).slice(0, 14) : "—";
+        const entry = p.entry_price_i != null ? fmtPriceI(p.entry_price_i) : "—";
+        const costM = positionCostMicros(p);
+        const cost = costM > 0 ? fmtUsdtMicros(costM, 1000000) : "—";
+        const markPx = p.mark_price_i != null && Number(p.mark_price_i) > 0
+          ? fmtPriceI(p.mark_price_i)
+          : "—";
+        const markVal = p.mark_value_usdt_micros != null && Number(p.mark_value_usdt_micros) > 0
+          ? fmtUsdtMicros(p.mark_value_usdt_micros, 1000000)
+          : "—";
+        const markCell = markPx !== "—" ? (markPx + " · " + markVal) : "—";
+        let upnlTxt = "—";
+        let upnlCls = "";
+        if (p.unrealized_pnl_usdt_micros != null && Number.isFinite(Number(p.unrealized_pnl_usdt_micros))) {
+          const u = Number(p.unrealized_pnl_usdt_micros);
+          upnlTxt = (u > 0 ? "+" : "") + fmtUsdtMicros(u, 1000000);
+          upnlCls = u > 0 ? "pnl-pos" : (u < 0 ? "pnl-neg" : "");
+          const bps = p.unrealized_pnl_bps;
+          if (bps != null && Number.isFinite(Number(bps))) {
+            const b = Number(bps);
+            upnlTxt += " (" + (b > 0 ? "+" : "") + (b / 100).toFixed(2) + "%)";
+          }
+        }
+        const canSell = qtyI > 0 && !p.dry_run;
+        const sellBtn = canSell
+          ? (`<button class="sell sell-now" type="button" data-sym="${esc(sym)}" data-size="${esc(String(qtyI))}">` +
+             esc(t("trades_sell_now")) + "</button>")
+          : "—";
+        return `<tr>
+          <td>${esc(sym)}</td>
+          <td class="num ${cls}">${esc(qty)}</td>
+          <td class="num">${esc(entry)}</td>
+          <td class="num">${esc(cost)}</td>
+          <td class="num">${esc(markCell)}</td>
+          <td class="num ${upnlCls}"><b>${esc(upnlTxt)}</b></td>
+          <td>${sellBtn}</td>
+          <td class="${cls}">${esc(basis)}</td>
+          <td class="num">${esc(oid)}</td>
+        </tr>`;
+      }).join("");
+      wrap.innerHTML = head + body + "</tbody></table>";
+      wrap.querySelectorAll("button.sell-now").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sym = btn.getAttribute("data-sym") || "";
+          const size = Math.trunc(Number(btn.getAttribute("data-size") || 0));
+          sellOpenPositionNow(sym, size, btn);
+        });
+      });
+    }
+
+    /**
+     * One-tap market sell for an open bag — no preview/confirm dialog.
+     * Server still requires API key + confirm=true on the order payload.
+     */
+    async function sellOpenPositionNow(symbol, baseSizeI, btn) {
+      const sym = String(symbol || "").toUpperCase();
+      const size = Math.trunc(Number(baseSizeI) || 0);
+      if (!sym || !(size > 0)) return;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = t("trades_selling");
+      }
+      const body = {
+        symbol: sym,
+        side: "sell",
+        confirm: true,
+        reconcile: true,
+        base_size_i: size,
+        client_oid: newClientOid(),
+      };
+      try {
+        const res = await fetchTimeout("/api/trade/order", {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify(body),
+        }, 45000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          const detail = data.detail || data.message || data;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = t("trades_sell_fail");
+            btn.title = typeof detail === "string" ? detail : JSON.stringify(detail);
+          }
+          return;
+        }
+        if (btn) btn.textContent = t("trades_sold_ok");
+        // Refresh book + journal (forget_position already ran server-side).
+        try { await loadTrades(); } catch (_) {}
+      } catch (e) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = t("trades_sell_fail");
+          btn.title = String(e);
+        }
+      }
+    }
+
+    function renderTradesClosed(closed) {
+      const wrap = document.getElementById("tradesClosedWrap");
+      if (!wrap) return;
+      const rows = Array.isArray(closed) ? closed.slice().reverse() : [];
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="empty">${esc(t("trades_empty_closed"))}</div>`;
+        return;
+      }
+      const head =
+        "<table><thead><tr>" +
+        "<th>TIME</th><th>SYMBOL</th>" +
+        "<th>" + esc(t("trades_col_qty")) + "</th>" +
+        "<th>" + esc(t("trades_col_buy_px")) + "</th>" +
+        "<th>" + esc(t("trades_col_buy_usdt")) + "</th>" +
+        "<th>" + esc(t("trades_col_sell_px")) + "</th>" +
+        "<th>" + esc(t("trades_col_sell_usdt")) + "</th>" +
+        "<th>" + esc(t("trades_col_pnl")) + "</th>" +
+        "<th>" + esc(t("trades_col_cum")) + "</th>" +
+        "<th>NOTE</th>" +
+        "</tr></thead><tbody>";
+      const body = rows.map((r) => {
+        const qty = r.base_size_i
+          ? (fmtBaseI(r.base_size_i) + " " + baseAsset(r.symbol))
+          : "—";
+        const buyPx = r.entry_price_i != null ? fmtPriceI(r.entry_price_i) : "—";
+        const buyU = r.cost_micros != null ? fmtUsdtMicros(r.cost_micros, 1000000) : "—";
+        const sellPx = r.exit_price_i != null ? fmtPriceI(r.exit_price_i) : "—";
+        const sellU = r.sell_micros != null ? fmtUsdtMicros(r.sell_micros, 1000000) : "—";
+        let pnlTxt = "—";
+        let pnlCls = "";
+        if (r.pnl_micros != null && Number.isFinite(Number(r.pnl_micros))) {
+          const p = Number(r.pnl_micros);
+          pnlTxt = (p > 0 ? "+" : "") + fmtUsdtMicros(p, 1000000);
+          pnlCls = p > 0 ? "pnl-pos" : (p < 0 ? "pnl-neg" : "");
+        }
+        let cumTxt = "—";
+        let cumCls = "";
+        if (r.cum_pnl_micros != null && Number.isFinite(Number(r.cum_pnl_micros))) {
+          const c = Number(r.cum_pnl_micros);
+          cumTxt = (c > 0 ? "+" : "") + fmtUsdtMicros(c, 1000000);
+          cumCls = c > 0 ? "pnl-pos" : (c < 0 ? "pnl-neg" : "");
+        }
+        return `<tr>
+          <td class="num">${esc(fmtEventTime(r.at_ms))}</td>
+          <td>${esc(String(r.symbol || "—"))}</td>
+          <td class="num">${esc(qty)}</td>
+          <td class="num">${esc(buyPx)}</td>
+          <td class="num">${esc(buyU)}</td>
+          <td class="num">${esc(sellPx)}</td>
+          <td class="num">${esc(sellU)}</td>
+          <td class="num ${pnlCls}">${esc(pnlTxt)}</td>
+          <td class="num ${cumCls}"><b>${esc(cumTxt)}</b></td>
+          <td class="flags">${esc(String(r.reason || "").slice(0, 80))}</td>
+        </tr>`;
+      }).join("");
+      wrap.innerHTML = head + body + "</tbody></table>";
+    }
+
+    function renderTradesLog(annotatedChron) {
+      const wrap = document.getElementById("tradesLogWrap");
+      if (!wrap) return;
+      const rows = Array.isArray(annotatedChron) ? annotatedChron.slice().reverse() : [];
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="empty">${esc(t("trades_empty_log"))}</div>`;
+        return;
+      }
+      const head =
+        "<table><thead><tr>" +
+        "<th>TIME</th><th>SIDE</th><th>SYMBOL</th><th>SRC</th>" +
+        "<th>" + esc(t("trades_col_qty")) + "</th>" +
+        "<th>USDT</th>" +
+        "<th>" + esc(t("trades_col_pnl")) + "</th><th>OK</th><th>NOTE</th>" +
+        "</tr></thead><tbody>";
+      const body = rows.map((row) => {
+        const ev = row.ev || row;
+        const side = String(ev.side || "—").toLowerCase();
+        const sideCls = side === "buy" ? "side-buy" : (side === "sell" ? "side-sell" : "");
+        const ok = ev.ok === true ? "yes" : (ev.ok === false ? "no" : "—");
+        const okCls = ev.ok === false ? "ok-false" : "";
+        const usdt = eventProceedsMicros(ev) > 0
+          ? fmtUsdtMicros(eventProceedsMicros(ev), 1000000)
+          : "—";
+        const qtyI = Number(ev.base_size_i || 0);
+        const qty = qtyI > 0 ? (fmtBaseI(qtyI) + " " + baseAsset(ev.symbol)) : "—";
+        const note = ev.message || ev.reason || "";
+        const dry = ev.dry_run ? " dry" : "";
+        let pnlTxt = "—";
+        let pnlCls = "";
+        if (row.pnl_micros != null && Number.isFinite(Number(row.pnl_micros))) {
+          const p = Number(row.pnl_micros);
+          pnlTxt = (p > 0 ? "+" : "") + fmtUsdtMicros(p, 1000000);
+          pnlCls = p > 0 ? "pnl-pos" : (p < 0 ? "pnl-neg" : "");
+        }
+        return `<tr>
+          <td class="num">${esc(fmtEventTime(ev.at_ms))}</td>
+          <td class="${sideCls}">${esc(side)}</td>
+          <td>${esc(String(ev.symbol || "—"))}</td>
+          <td>${esc(String(ev.source || "—"))}${dry ? " · dry" : ""}</td>
+          <td class="num">${esc(qty)}</td>
+          <td class="num">${esc(usdt)}</td>
+          <td class="num ${pnlCls}">${esc(pnlTxt)}</td>
+          <td class="${okCls}">${esc(ok)}</td>
+          <td class="flags">${esc(String(note).slice(0, 120))}</td>
+        </tr>`;
+      }).join("");
+      wrap.innerHTML = head + body + "</tbody></table>";
+    }
+
+    let _findLookup = null;
+    let _findTimer = null;
+
+    function renderFindCard(data) {
+      const out = document.getElementById("tradesFindOut");
+      if (!out) return;
+      if (!data || !data.ok) {
+        out.innerHTML = `<div class="empty">${esc(t("trades_find_empty"))}</div>`;
+        return;
+      }
+      _findLookup = data;
+      const mark = data.mark_price_i != null ? fmtPriceI(data.mark_price_i) : "—";
+      const bal = Number(data.available_base_i || 0) > 0
+        ? (fmtBaseI(data.available_base_i) + " " + (data.base || baseAsset(data.symbol)))
+        : "0";
+      let openTxt = "—";
+      const op = data.open_position;
+      if (op && Number(op.base_size_i || 0) > 0) {
+        openTxt = fmtBaseI(op.base_size_i) + " @ " +
+          (op.entry_price_i != null ? fmtPriceI(op.entry_price_i) : "—");
+      }
+      const board = data.board || {};
+      const boardMeta = board.setup
+        ? (`setup=${board.setup}` + (board.score_centi != null ? ` · score=${(Number(board.score_centi)/100).toFixed(2)}` : ""))
+        : "";
+      const defU = Number(data.default_buy_usdt_micros || 15000000) / 1000000;
+      const warn = data.found_mark ? "" : `<div class="empty">${esc(t("trades_find_no_mark"))}</div>`;
+      out.innerHTML =
+        `<div class="trades-find-card">` +
+        `<div class="row"><span class="sym">${esc(data.symbol)}</span>` +
+        `<span class="meta">mark ${esc(mark)}</span></div>` +
+        `<div class="row meta">${esc(t("trades_find_bal"))}: ${esc(bal)} · ${esc(t("trades_find_open"))}: ${esc(openTxt)}` +
+        (boardMeta ? ` · ${esc(boardMeta)}` : "") + `</div>` +
+        warn +
+        `<div class="trades-find-actions">` +
+        `<label>${esc(t("trades_find_buy_usdt"))}</label>` +
+        `<input id="tradesFindBuyUsdt" type="text" inputmode="decimal" value="${esc(String(defU))}" />` +
+        `<button type="button" class="buy" id="tradesFindBuyBtn">${esc(t("trades_find_buy"))}</button>` +
+        `<button type="button" class="sell" id="tradesFindSellBtn">${esc(t("trades_find_sell"))}</button>` +
+        `</div>` +
+        `<div class="trades-find-status" id="tradesFindStatus"></div>` +
+        `</div>`;
+      const buyBtn = document.getElementById("tradesFindBuyBtn");
+      const sellBtn = document.getElementById("tradesFindSellBtn");
+      if (buyBtn) buyBtn.onclick = () => findBuyNow();
+      if (sellBtn) {
+        sellBtn.disabled = !(Number(data.available_base_i || 0) > 0 ||
+          (op && Number(op.base_size_i || 0) > 0));
+        sellBtn.onclick = () => findSellNow();
+      }
+    }
+
+    async function lookupTradeSymbol(q) {
+      const out = document.getElementById("tradesFindOut");
+      const raw = String(q || "").trim();
+      if (!raw) {
+        _findLookup = null;
+        if (out) out.innerHTML = `<div class="empty">${esc(t("trades_find_empty"))}</div>`;
+        return;
+      }
+      let hasKey = false;
+      try { hasKey = !!(localStorage.getItem("radar_api_key") || "").trim(); } catch (_) {}
+      if (!hasKey) {
+        if (out) out.innerHTML = `<div class="empty">${esc(t("trades_need_key"))}</div>`;
+        return;
+      }
+      if (out) out.innerHTML = `<div class="empty">…</div>`;
+      try {
+        const res = await fetchTimeout(
+          "/api/trade/lookup?symbol=" + encodeURIComponent(raw),
+          { headers: apiHeaders(false) },
+          15000
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data.detail || data.message || ("HTTP " + res.status);
+          if (out) out.innerHTML = `<div class="empty">${esc(String(detail))}</div>`;
+          return;
+        }
+        renderFindCard(data);
+      } catch (e) {
+        if (out) out.innerHTML = `<div class="empty">${esc(String(e))}</div>`;
+      }
+    }
+
+    async function findBuyNow() {
+      const data = _findLookup;
+      const st = document.getElementById("tradesFindStatus");
+      const btn = document.getElementById("tradesFindBuyBtn");
+      if (!data || !data.symbol) return;
+      const inp = document.getElementById("tradesFindBuyUsdt");
+      const micros = parseScaled(inp ? inp.value : "", 6);
+      if (micros == null) {
+        if (st) st.textContent = "USDT > 0";
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = t("trades_find_buying"); }
+      if (st) st.textContent = t("trades_find_buying");
+      try {
+        const res = await fetchTimeout("/api/trade/order", {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify({
+            symbol: data.symbol,
+            side: "buy",
+            confirm: true,
+            reconcile: true,
+            quote_usdt_micros: micros,
+            client_oid: newClientOid(),
+          }),
+        }, 45000);
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.ok) {
+          const detail = body.detail || body.message || body;
+          if (st) st.textContent = t("trades_sell_fail") + ": " +
+            (typeof detail === "string" ? detail : JSON.stringify(detail));
+          if (btn) { btn.disabled = false; btn.textContent = t("trades_find_buy"); }
+          return;
+        }
+        if (st) st.textContent = t("trades_find_bought") + " · " + data.symbol;
+        if (btn) { btn.disabled = false; btn.textContent = t("trades_find_buy"); }
+        await lookupTradeSymbol(data.symbol);
+        try { await loadTrades(); } catch (_) {}
+      } catch (e) {
+        if (st) st.textContent = String(e);
+        if (btn) { btn.disabled = false; btn.textContent = t("trades_find_buy"); }
+      }
+    }
+
+    async function findSellNow() {
+      const data = _findLookup;
+      const st = document.getElementById("tradesFindStatus");
+      const btn = document.getElementById("tradesFindSellBtn");
+      if (!data || !data.symbol) return;
+      const fromPos = data.open_position && Number(data.open_position.base_size_i || 0) > 0
+        ? Number(data.open_position.base_size_i)
+        : 0;
+      const fromBal = Number(data.available_base_i || 0);
+      const size = fromBal > 0 ? fromBal : fromPos;
+      if (!(size > 0)) {
+        if (st) st.textContent = "size=0";
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = t("trades_selling"); }
+      if (st) st.textContent = t("trades_selling");
+      try {
+        const res = await fetchTimeout("/api/trade/order", {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify({
+            symbol: data.symbol,
+            side: "sell",
+            confirm: true,
+            reconcile: true,
+            base_size_i: Math.trunc(size),
+            client_oid: newClientOid(),
+          }),
+        }, 45000);
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.ok) {
+          const detail = body.detail || body.message || body;
+          if (st) st.textContent = t("trades_sell_fail") + ": " +
+            (typeof detail === "string" ? detail : JSON.stringify(detail));
+          if (btn) { btn.disabled = false; btn.textContent = t("trades_find_sell"); }
+          return;
+        }
+        if (st) st.textContent = t("trades_sold_ok") + " · " + data.symbol;
+        if (btn) { btn.disabled = false; btn.textContent = t("trades_find_sell"); }
+        await lookupTradeSymbol(data.symbol);
+        try { await loadTrades(); } catch (_) {}
+      } catch (e) {
+        if (st) st.textContent = String(e);
+        if (btn) { btn.disabled = false; btn.textContent = t("trades_find_sell"); }
+      }
+    }
+
+    function bindTradesFind() {
+      const inp = document.getElementById("tradesFindInput");
+      const btn = document.getElementById("tradesFindBtn");
+      if (btn) btn.onclick = () => lookupTradeSymbol(inp ? inp.value : "");
+      if (inp) {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            lookupTradeSymbol(inp.value);
+          }
+        });
+        inp.addEventListener("input", () => {
+          if (_findTimer) clearTimeout(_findTimer);
+          const v = inp.value;
+          _findTimer = setTimeout(() => {
+            if (String(v || "").trim().length >= 2) lookupTradeSymbol(v);
+          }, 350);
+        });
+      }
+    }
+
+    function fmtDayUtc(day) {
+      const s = String(day || "");
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return s || "—";
+      return m[3] + "." + m[2] + "." + m[1];
+    }
+
+    function renderTradesDaily(report) {
+      const wrap = document.getElementById("tradesDailyWrap");
+      if (!wrap) return;
+      const rows = (report && report.days) || [];
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="empty">${esc(t("trades_daily_empty"))}</div>`;
+        return;
+      }
+      const head =
+        "<table><thead><tr>" +
+        "<th>" + esc(t("trades_daily_day")) + "</th>" +
+        "<th>" + esc(t("trades_daily_invested")) + "</th>" +
+        "<th>" + esc(t("trades_daily_sold")) + "</th>" +
+        "<th>" + esc(t("trades_daily_pnl")) + "</th>" +
+        "<th>" + esc(t("trades_daily_rounds")) + "</th>" +
+        "<th>" + esc(t("trades_daily_wl")) + "</th>" +
+        "</tr></thead><tbody>";
+      const body = rows.map((r) => {
+        const pnl = Number(r.realized_pnl_usdt_micros || 0);
+        const pnlTxt = (pnl > 0 ? "+" : "") + fmtUsdtMicros(pnl, 1000000);
+        const pnlCls = pnl > 0 ? "pnl-pos" : (pnl < 0 ? "pnl-neg" : "");
+        const inv = fmtUsdtMicros(r.buy_usdt_micros || 0, 1000000);
+        const sold = fmtUsdtMicros(r.sell_usdt_micros || 0, 1000000);
+        const rounds = String(r.closed_rounds || 0);
+        const wl = String(r.wins || 0) + "/" + String(r.losses || 0);
+        return `<tr>
+          <td class="num"><b>${esc(fmtDayUtc(r.day_utc))}</b></td>
+          <td class="num">${esc(inv)}</td>
+          <td class="num">${esc(sold)}</td>
+          <td class="num ${pnlCls}"><b>${esc(pnlTxt)}</b></td>
+          <td class="num">${esc(rounds)}</td>
+          <td class="num">${esc(wl)}</td>
+        </tr>`;
+      }).join("");
+      const totP = Number((report && report.total_realized_pnl_usdt_micros) || 0);
+      const totCls = totP > 0 ? "pnl-pos" : (totP < 0 ? "pnl-neg" : "");
+      const foot =
+        `<tr>
+          <td><b>Σ</b></td>
+          <td class="num"><b>${esc(fmtUsdtMicros((report && report.total_buy_usdt_micros) || 0, 1000000))}</b></td>
+          <td class="num">—</td>
+          <td class="num ${totCls}"><b>${esc((totP > 0 ? "+" : "") + fmtUsdtMicros(totP, 1000000))}</b></td>
+          <td></td><td></td>
+        </tr>`;
+      wrap.innerHTML = head + body + foot + "</tbody></table>";
+    }
+
+    async function loadTrades() {
+      const openWrap = document.getElementById("tradesOpenWrap");
+      const logWrap = document.getElementById("tradesLogWrap");
+      const closedWrap = document.getElementById("tradesClosedWrap");
+      const dailyWrap = document.getElementById("tradesDailyWrap");
+      const sumEl = document.getElementById("tradesSummary");
+      if (!openWrap || !logWrap) return;
+      let hasKey = false;
+      try { hasKey = !!(localStorage.getItem("radar_api_key") || "").trim(); } catch (_) {}
+      if (!hasKey) {
+        const msg = `<div class="empty">${esc(t("trades_need_key"))}</div>`;
+        openWrap.innerHTML = msg;
+        logWrap.innerHTML = msg;
+        if (closedWrap) closedWrap.innerHTML = msg;
+        if (dailyWrap) dailyWrap.innerHTML = msg;
+        if (sumEl) sumEl.innerHTML = msg;
+        return;
+      }
+      // Always fetch /api/trade/auto here — public snapshot redacts positions to {}.
+      let at = {};
+      try {
+        const resAuto = await fetchTimeout("/api/trade/auto", { headers: apiHeaders(false) }, 15000);
+        if (resAuto.ok) {
+          at = await resAuto.json();
+          if (state.snap) state.snap.auto_trade = at;
+        } else {
+          openWrap.innerHTML = `<div class="empty">HTTP ${resAuto.status} /api/trade/auto</div>`;
+        }
+        renderTradesOpen(at);
+      } catch (e) {
+        openWrap.innerHTML = `<div class="empty">${esc(String(e))}</div>`;
+      }
+      try {
+        const res = await fetchTimeout("/api/trade/events?limit=200", { headers: apiHeaders(false) }, 15000);
+        if (!res.ok) {
+          logWrap.innerHTML = `<div class="empty">HTTP ${res.status}</div>`;
+          if (sumEl) sumEl.innerHTML = "";
+          return;
+        }
+        const data = await res.json();
+        const stats = analyzeTradeEvents(data.events || []);
+        renderTradesSummary(
+          stats,
+          openPositionsCostMicros(at),
+          at.open_unrealized_pnl_usdt_micros
+        );
+        renderTradesClosed(stats.closed);
+        renderTradesLog(stats.annotated);
+        try {
+          const resD = await fetchTimeout(
+            "/api/trade/daily_report?days=30",
+            { headers: apiHeaders(false) },
+            15000
+          );
+          if (resD.ok) {
+            renderTradesDaily(await resD.json());
+          } else if (dailyWrap) {
+            dailyWrap.innerHTML = `<div class="empty">HTTP ${resD.status}</div>`;
+          }
+        } catch (e2) {
+          if (dailyWrap) dailyWrap.innerHTML = `<div class="empty">${esc(String(e2))}</div>`;
+        }
+      } catch (e) {
+        logWrap.innerHTML = `<div class="empty">${esc(String(e))}</div>`;
+      }
+    }
+
+    async function load(force = false) {
+      const btn = document.getElementById("refresh");
+      btn.disabled = true;
+      try {
+        const headers = apiHeaders(false);
+        if (!force && state.etag) headers["If-None-Match"] = state.etag;
+        const res = await fetchTimeout("/api/snapshot" + (force ? "?force=true" : ""), { headers }, 45000);
+        if (res.status === 304 && state.snap) {
+          await enrichTradeDetail();
+          renderTabs();
+          render();
+          return;
+        }
+        state.snap = await res.json();
+        state.etag = res.headers.get("ETag") || state.snap.etag || state.etag;
+        await enrichTradeDetail();
+        renderTabs();
+        render();
+      } catch (e) {
+        document.getElementById("status").textContent = "ошибка загрузки: " + e;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("refresh").onclick = () => {
+      load(true);
+      loadMarkets(true);
+      loadWorldClock();
+      loadTrades();
+    };
+    document.getElementById("autoToggle").onclick = () => toggleAuto();
+    const killEl = document.getElementById("autoKill");
+    if (killEl) killEl.onclick = () => killAuto();
+    document.getElementById("modalCancel").onclick = closeTrade;
+    document.getElementById("modalPreview").onclick = () => sendOrder(false);
+    document.getElementById("modalConfirm").onclick = () => {
+      const msg = getLang() === "en"
+        ? "Send market order to KuCoin? This is live execution."
+        : "Отправить market-ордер на KuCoin? Это реальное исполнение.";
+      if (!confirm(msg)) return;
+      sendOrder(true);
+    };
+    document.getElementById("modalBg").addEventListener("click", (e) => {
+      if (e.target.id === "modalBg") closeTrade();
+    });
+    document.getElementById("langRu").onclick = () => setLang("ru");
+    document.getElementById("langEn").onclick = () => setLang("en");
+    document.getElementById("fxGo").onclick = () => runFx();
+    const pnlBtn = document.getElementById("pnlRefresh");
+    if (pnlBtn) pnlBtn.onclick = () => loadPnlJournal();
+    function refreshApiKeyHint() {
+      const out = document.getElementById("apiKeyOut");
+      if (!out) return;
+      let has = false;
+      try { has = !!(localStorage.getItem("radar_api_key") || "").trim(); } catch (_) {}
+      out.textContent = has ? t("api_key_present") : "";
+    }
+    const apiSave = document.getElementById("apiKeySave");
+    if (apiSave) {
+      apiSave.onclick = () => {
+        const inp = document.getElementById("apiKeyInput");
+        const out = document.getElementById("apiKeyOut");
+        const v = ((inp && inp.value) || "").trim();
+        if (v.length < 8) {
+          if (out) out.textContent = t("api_key_bad");
+          return;
+        }
+        try { localStorage.setItem("radar_api_key", v); } catch (_) {}
+        if (inp) inp.value = "";
+        if (out) out.textContent = t("api_key_saved");
+        load(true);
+        loadTrades();
+      };
+    }
+    const apiClear = document.getElementById("apiKeyClear");
+    if (apiClear) {
+      apiClear.onclick = () => {
+        try { localStorage.removeItem("radar_api_key"); } catch (_) {}
+        const inp = document.getElementById("apiKeyInput");
+        if (inp) inp.value = "";
+        const out = document.getElementById("apiKeyOut");
+        if (out) out.textContent = t("api_key_cleared");
+      };
+    }
+    refreshApiKeyHint();
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.onclick = () => setView(b.dataset.view || "watchlist");
+    });
+    window.addEventListener("hashchange", () => {
+      const h = (location.hash || "").replace(/^#/, "");
+      if (VIEWS.includes(h)) setView(h);
+    });
+
+    applyI18n();
+    bindTradesFind();
+    loadWorldClock();
+    setInterval(() => loadWorldClock(), 30000);
+    loadMarkets(false);
+    setInterval(() => loadMarkets(false), 30000);
+    renderTabs();
+    load(false);
+    setInterval(() => load(false), 60000);
+    {
+      const initial = (location.hash || "").replace(/^#/, "");
+      setView(VIEWS.includes(initial) ? initial : "watchlist");
+    }
+
+    // PWA install prompt (Android Chrome). Radar stays on host — phone is a panel only.
+    (function bindPwa() {
+      let deferred = null;
+      const banner = document.getElementById("pwaBanner");
+      const btn = document.getElementById("pwaInstall");
+      if (!banner || !btn) return;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferred = e;
+        banner.classList.add("show");
+      });
+      btn.onclick = async () => {
+        if (!deferred) return;
+        banner.classList.remove("show");
+        try {
+          deferred.prompt();
+          await deferred.userChoice;
+        } catch (_) { /* soft */ }
+        deferred = null;
+      };
+      window.addEventListener("appinstalled", () => {
+        banner.classList.remove("show");
+        deferred = null;
+      });
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      }
+    })();
+
+    // Optional live ticks — HTTP poll remains source of truth; WS only nudges refresh.
+    // Self-reconnect with exponential backoff after network drop (does not replace poll).
+    (function bindRadarWs() {
+      let delayMs = 1000;
+      let lastNudge = 0;
+      let timer = null;
+      function connect() {
+        try {
+          const proto = location.protocol === "https:" ? "wss" : "ws";
+          const key = (localStorage.getItem("radar_api_key") || "").trim();
+          const q = key ? ("?api_key=" + encodeURIComponent(key)) : "";
+          const ws = new WebSocket(proto + "://" + location.host + "/ws" + q);
+          ws.onopen = () => { delayMs = 1000; };
+          ws.onmessage = (ev) => {
+            let msg;
+            try { msg = JSON.parse(ev.data); } catch (_) { return; }
+            if (!msg || !msg.type) return;
+            if (msg.type === "snapshot" || msg.type === "alert" || msg.type === "trade" || msg.type === "recovery") {
+              const now = Date.now();
+              if (now - lastNudge < 5000) return;
+              lastNudge = now;
+              load(false);
+              if (msg.type === "recovery") loadMarkets(false);
+            }
+          };
+          ws.onerror = () => { try { ws.close(); } catch (_) {} };
+          ws.onclose = () => {
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(connect, delayMs);
+            delayMs = Math.min(60_000, Math.floor(delayMs * 1.7));
+          };
+        } catch (_) { /* soft — poll continues */ }
+      }
+      connect();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+top_n: 10
+http_timeout_ms: 12000
+cache_ttl_ms: 25000
+# legacy aliases still accepted by pipeline
+http_timeout_sec: 12
+cache_ttl_sec: 25
+
+# lab (default) | prod — prod refuses RADAR_SECRET_BACKEND=file
+deployment_mode: lab
+
+# Secrets — SecretManagerPort (env default; file lab-only)
+secrets:
+  backend: env                          # env | file (file refused when deployment_mode=prod)
+  # file_path: data/secrets.json        # only when backend=file
+
+# Hybrid hot path — Rust integer scorers (radar_native ≥0.2)
+native:
+  prefer: true
+  fail_closed: true   # no silent Python swap when prefer=true
+
+ingest:
+  parallel_workers: 6
+  http_retries: 2
+  http_backoff_ms: 200
+  max_response_bytes: 20971520          # 20 MiB — Binance allTickers ~18 MiB (live evidence)
+  circuit_fail_threshold: 3
+  circuit_open_ms: 60000
+  max_kline_gets: 160                   # hard ceiling on MTF ensure waterfall GETs / scan
+  mtf_reuse_ttl_ms: 450000              # skip re-fetch when stamped MTF younger than ~7.5m
+  scan_executor_workers: 2              # dedicated pool for scan (API/ops stay responsive)
+  secondary_http_timeout_ms: 2500       # Dex/CoinGecko per-GET soft wall (CEX keeps http_timeout_ms)
+  secondary_venue_wall_ms: 3500         # Dex+CG total ingest wall (0.2.86)
+  kucoin_stale_ok_ms: 90000             # warm allTickers stale-OK window (0.2.86)
+  display_ensure_wall_ms: 1500          # residual display MTF soft timeout (board OK)
+  display_ensure_wall_low_ms: 4000      # longer display wall when board fill < low bar
+  display_ensure_board_low: 0.5         # board fill bar for low-wall selection (0.2.86)
+  # Rust WS tick ring (additive overlay on snapshot.native_ws — does NOT replace HTTP poll)
+  native_ws:
+    enabled: true                       # Rust WS sidecar → snapshot.native_ws + ws_* rows
+    venue: binance                      # primary (back-compat)
+    venues: [binance, bybit, kucoin, mexc]  # concurrent spot WS (cap 4)
+    symbols:
+      - BTCUSDT
+      - ETHUSDT
+      - SOLUSDT
+    # venue_symbols:                    # optional per-venue override (else inherit symbols)
+    #   bybit: [BTCUSDT, ETHUSDT]
+    price_venue_policy: primary         # primary prefer for last/bars (not silent mix)
+    dynamic_symbols: true               # expand subscribe from scored sectors top-N
+    dynamic_symbols_n: 12               # seed + sector USDT symbols (1..32)
+    dynamic_symbols_min_interval_ms: 90000  # throttle feed restart
+    ring_size: 512
+    stale_ms: 15000
+    annotate_rows: true                 # attach ws_* on sector rows (never mutates price_i)
+    apply_ws_to_price_i: true           # age-gated WS last → universe price_i before score (keeps price_i_http)
+    bar_interval_sec: 60                # primary fold interval
+    bar_intervals: [60, 300, 900, 3600, 14400]  # 1m..4h WS bars
+    stamp_bar_metrics: true             # additive change_bps_ws_* (+ soft HTTP fills)
+    skip_http_kline_when_ws: true       # dense WS 15m/5m → fill change_bps_15m, skip kline GET
+    htf_backfill_when_ws: true          # HTTP only when WS 1h/4h not dense yet; preserve 15m
+
+
+snapshot_refresh_ms: 45000
+
+# Self-recovery — watchdog threads + background scan after network outages.
+# Does NOT enable auto-trade or bypass ok=false / circuit soft-refuse.
+recovery:
+  enabled: true
+  tick_sec: 15                         # supervisor cadence
+  background_scan: true                # keep snapshot warm without HTTP traffic
+  restart_auto_thread: true
+  restart_telegram: true
+  max_restarts_per_hour: 20            # soft refuse thrash
+  restart_backoff_ms: 2000
+  notify_on_network_recovered: true    # Telegram broadcast when scan OK after ≥2 fails
+  notify_on_worker_restart: true       # Telegram when auto/telegram threads revived
+
+# Markets table payload — top N by mcap, ~6m change via CoinGecko 200d (no exact 180d)
+bubbles:
+  enabled: true
+  top_n: 100
+  cache_ttl_ms: 30000                   # live poll floor for /api/ops/bubbles
+
+# API surface — CORS never *; trade soft rate-limit
+api:
+  cors_origins:
+    - http://127.0.0.1:8787
+    - http://localhost:8787
+  # Host header allowlist (TrustedHost). Empty = middleware off.
+  trusted_hosts:
+    - localhost
+    - 127.0.0.1
+    - host.docker.internal   # Prometheus scrape from observability compose
+  max_request_body_bytes: 65536          # POST/PUT/PATCH Content-Length cap
+  max_request_url_bytes: 2048            # path+query soft refuse 414
+  trade_rate_limit_per_min: 30
+  force_scan_rate_limit_per_min: 6       # ?force=true soft refuse (DoS)
+  snapshot_rate_limit_per_min: 120       # /api/snapshot soft refuse (DoS)
+  ops_rate_limit_per_min: 60             # /api/ops/* worldtime + fx + bubbles
+  metrics_rate_limit_per_min: 120         # /api/metrics* soft refuse
+  probe_rate_limit_per_min: 300           # /api/live|/api/ready|/api/health
+  auth_fail_rate_limit_per_min: 30        # bad X-Radar-Api-Key soft refuse (brute force)
+  enable_openapi: false                   # /docs|/redoc|/openapi.json off (RADAR_ENABLE_OPENAPI=1 to lab)
+  # Fat-finger caps for manual/TG/API place (integer money)
+  max_order_quote_usdt_micros: 500000000   # 500 USDT
+  max_order_base_size_i: 100000000000000   # 1e6 base units * 1e8
+  warm_scan_on_startup: true
+  # Snapshot auth: false = loopback dashboard OK without key.
+  # non_loopback=true → remote clients need X-Radar-Api-Key when key is set.
+  snapshot_require_api_key: false
+  snapshot_require_api_key_non_loopback: true
+
+# Money: integer fixed-point only (no float). See radar/money.py
+# PRICE_SCALE=1e8, QUOTE_SCALE=1e6 (USDT micros), SCORE_CENTI=100, change in bps
+money:
+  price_scale: 100000000
+  quote_scale: 1000000
+  base_scale: 100000000
+
+# Telegram bot — alerts on fade/stop / futures flip; nearest entry-exit zones.
+# Requires TELEGRAM_BOT_TOKEN + TELEGRAM_ALLOWED_CHAT_IDS (or TELEGRAM_CHAT_ID) in .env
+telegram:
+  enabled: true                          # still no-op without token/chats
+  alert_cycle_sec: 60
+  alert_cooldown_ms: 300000              # same alert key ≤5m
+  stop_loss_bps: 1200
+  take_profit_warn_bps: 800              # warn bank profits if fade after gain
+  notify_trades: true
+  circuit_fail_threshold: 3              # soft-open Telegram API after N fails
+  circuit_open_ms: 60000
+  watch_ttl_sec: 1209600                 # 14d — prune stale /watch entries (0=off)
+  max_watches: 2000                      # soft refuse new /watch when full
+  snapshot_max_age_ms: 180000            # skip alerts if snapshot older than 3m
+  outside_top_mark_alerts: true          # stop-loss via KuCoin mark if not in top-N
+  outside_top_fade_alerts: true          # take-profit warn if last_setup=fade and not in top-N
+  cmd_rate_limit_per_min: 30             # soft refuse flood per chat
+
+# Auto-execute / autonomous mode (OFF by default). Futures never included.
+# Runtime toggle: dashboard «Автоисполнение» or POST /api/trade/auto {enabled}.
+# Kill-switch: POST /api/trade/auto/kill (latches OFF until clear-kill).
+# Integer amounts only. See docs/TRADE.md + docs/LIVE_MONEY.md.
+auto_trade:
+  enabled_default: false                 # auto_execute OFF until operator enables
+  cycle_sec: 90
+  # equal_sleeves: split free USDT equally across allowed_sectors; buy = that sleeve's cash;
+  # sell credits the same sleeve (P&L stays in-sector). fixed_quote: legacy flat size.
+  # shared_pool: one free-USDT pool across sectors (live-money default).
+  sizing_mode: equal_sleeves
+  sleeve_paper_seed_usdt_micros: 90000000  # dry-run seed (90 USDT → 30 per sector)
+  quote_usdt_micros_per_buy: 10000000   # only used when sizing_mode=fixed_quote
+  max_open_positions: 5
+  max_buys_per_cycle: 2                  # 0 = unlimited this cycle
+  max_sells_per_cycle: 5                 # 0 = unlimited this cycle
+  max_daily_buys: 20                     # 0 = unlimited; UTC day roll
+  max_daily_notional_usdt_micros: 200000000  # 200 USDT/day buys; 0 = unlimited
+  signal_cooldown_sec: 900               # 15m no re-fire same symbol+side (stops exempt)
+  min_score_centi: 5500                  # 55.00
+  max_chase_change_bps_1h: 0             # 0=off; skip buy if 1h change_bps >= N
+  fee_bps_per_side: 0                    # 0=off; modeled estimate only (not on exchange fills)
+  max_daily_realized_loss_usdt_micros: 0 # 0=off; pause buys when daily realized ≤ -N
+  risk_brake_pause_sec: 86400
+  loss_streak_pause_buys: 0              # 0=off; pause buys after N losing sells
+  loss_streak_pause_sec: 3600
+  reentry_after_stop_sec: 0              # 0=off; ban same-symbol buy after stop_loss
+  reentry_after_fade_sec: 0              # 0=off; ban same-symbol buy after fade sell
+  reentry_after_loss_sec: 0              # 0=off; ban same-symbol buy after other losing sell
+  positions_backup_keep: 5               # rotating copies under data/backups/
+  fill_reconcile: true                   # base_size_i from KuCoin dealSize after buy
+  fill_reconcile_attempts: 8
+  fill_reconcile_delay_ms: 250
+  sell_clamp_to_balance: true            # sell size ≤ trade-account available
+  enforce_symbol_meta: true              # refuse under KuCoin minFunds / baseMinSize
+  symbol_meta_ttl_sec: 3600
+  client_oid_ttl_sec: 604800             # 7d ledger for duplicate clientOid refuse
+  client_oid_max_entries: 10000
+  client_oid_write_behind_ms: 100        # mark_accepted/release debounce; claim always sync
+  audit_log_max_bytes: 5242880           # rotate auto_trade_log.jsonl at 5 MiB
+  audit_log_keep: 5
+  require_no_risk_flags: true
+  # Listings may carry informational flags; only these are soft-allowed when
+  # require_no_risk_flags=true (any other flag still blocks auto-buy).
+  listings_soft_risk_flags:
+    - cross_venue_live
+  # CEX meme informational vol flag — still refuse other risks
+  memes_soft_risk_flags:
+    - below_vol_floor
+  # Lab-safe default: log-only until operator explicitly sets dry_run false + keys.
+  dry_run: true
+  # Auto-trade sectors — NEVER add futures / futures_long / futures_short.
+  # Engine hard-blocks FUTURES_BLOCK even if listed; watchlist/TG futures stay warn-only.
+  allowed_sectors:
+    - spot_alts
+    - memes   # CEX keyword memes (KuCoin…) are auto-eligible; DEX rows still skipped
+    - listings
+  buy_setups:
+    - buy-watch
+    - new-listing-watch
+  sell_setups:
+    - fade-watch
+  stop_loss_bps: 1200                    # 12% drop from entry → market sell
+  take_profit_bps: 0                     # 0=off in lab; live-money sets e.g. 800 (8%)
+  trailing_stop_bps: 0                   # 0=off; live-money e.g. 200 (2% off peak)
+  trailing_offset_bps: 0                 # arm trailing after this gain (bps)
+  fade_min_abs_bps: 0                    # 0=off; ignore fade when |move| < N bps
+  max_hold_sec: 0                        # 0=off; force exit after N seconds
+  roi_ladder: []                         # [{after_sec, min_rise_bps}, ...] live overlay
+  # Empty whitelist = all symbols allowed (minus blacklist). Non-empty = only listed.
+  symbol_blacklist: []
+  symbol_whitelist: []
+
+
+# Primary trading venue: KuCoin (spot + USDT-M futures public data)
+venues:
+  - kucoin
+  - binance
+  - bybit
+  - mexc
+
+sectors:
+  spot_alts:
+    poll_sec: 60
+    min_quote_volume_usdt: 500000
+    min_price: 0.000001
+  futures:
+    poll_sec: 45
+    min_open_interest_usdt: 1000000
+    extreme_funding_abs: 0.0005
+    extreme_funding_rate_i: 50000       # 0.0005 * 1e8
+    # Commodity / FX / index USDT-M noise (merged with built-in defaults)
+    exclude_bases: []
+  memes:
+    poll_sec: 45                        # align with snapshot_refresh_ms (was 30 → forced faster cycle)
+    min_liquidity_usd: 50000
+    max_age_hours: 168
+    chains: ["solana", "ethereum", "bsc", "base"]
+    include_cex_spot: true              # score CEX keyword memes into memes sector (auto-tradeable)
+    min_cex_quote_volume_usdt: 200000
+  stables:
+    poll_sec: 180                       # CoinGecko free-tier 429 soft; slower poll (0.2.87+)
+    depeg_warn_pct: 0.3
+    depeg_warn_bps: 30
+    symbols: ["USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "PYUSD"]
+  listings:
+    poll_sec: 60
+    lookback_hours: 48
+  whales:
+    poll_sec: 20
+    # Bucket sum after aggregate (KuCoin histories ≪ single 100k prints).
+    min_notional_usdt: 10000
+    min_print_usdt: 100                 # dust floor per print before sum
+    symbols_watch:
+      - BTCUSDT
+      - ETHUSDT
+      - SOLUSDT
+      - XRPUSDT
+      - DOGEUSDT
+      - ADAUSDT
+      - LINKUSDT
+      - AVAXUSDT
+
+stable_bases:
+  - USDT
+  - USDC
+  - BUSD
+  - FDUSD
+  - TUSD
+  - DAI
+  - USDE
+  - PYUSD
+  - USD1
+
+meme_keywords:
+  - PEPE
+  - DOGE
+  - SHIB
+  - FLOKI
+  - BONK
+  - WIF
+  - MEME
+  - TRUMP
+  - MOG
+  - NEIRO
+  - PNUT
+  - GOAT
+  - POPCAT
+
+allowlist_hosts:
+  - api.kucoin.com
+  - api-futures.kucoin.com
+  - api.binance.com
+  - fapi.binance.com
+  - api.bybit.com
+  - api.mexc.com
+  - contract.mexc.com
+  - api.dexscreener.com
+  - api.coingecko.com
+  - api.frankfurter.app
+  - api.frankfurter.dev
+  - www.nbrb.by

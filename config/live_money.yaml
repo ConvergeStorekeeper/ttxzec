@@ -1,0 +1,101 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Live-money overlay — activate: RADAR_PROFILE=live-money
+# Merged onto config/default.yaml. Requires .env keys (see docs/LIVE_MONEY.md).
+# Futures NEVER in auto_trade.allowed_sectors (engine also hard-blocks FUTURES_BLOCK).
+# Do NOT commit secrets. Lab default.yaml stays dry_run: true.
+#
+# 2026-11-21: shared_pool — one USDT cash pool, any spot/meme/listing buy up to max_open.
+# No 1-position-per-sleeve lock (idle memes/listings cash can fund alts and vice versa).
+
+deployment_mode: prod
+
+secrets:
+  backend: env
+
+native:
+  prefer: true
+  fail_closed: true
+
+# API key gate is env: RADAR_API_KEY + RADAR_REQUIRE_API_KEY=1 (see go_live_money.ps1)
+api:
+  snapshot_require_api_key: true
+  # Hard ceiling per order (fat-finger only)
+  max_order_quote_usdt_micros: 500000000   # 500 USDT
+
+auto_trade:
+  dry_run: true                           # paper cycle only (operator 2026-11-25); flip to false only after go_live_money gate
+  enabled_default: false                  # operator must flip Автоисполнение ON after dry cycle
+  sizing_mode: shared_pool                # one free-USDT pool; buy best eligible across sectors
+  quote_usdt_micros_per_buy: 12000000     # max ~12 USDT per buy (smaller after chop analysis)
+  shared_pool_reserve_usdt_micros: 2000000  # keep ~2 USDT free on account
+  max_open_positions: 4                   # still cap concurrent bags (risk)
+  max_buys_per_cycle: 0                   # 0=unlimited this cycle (clearer picture)
+  max_sells_per_cycle: 0                  # 0=unlimited this cycle
+  max_daily_buys: 0                       # 0=unlimited daily buys
+  max_daily_notional_usdt_micros: 0       # 0=unlimited daily notional
+  max_daily_realized_loss_usdt_micros: 5000000  # 5 USDT daily realized loss → pause buys
+  risk_brake_pause_sec: 86400             # 24h pause after loss brake (exits still run)
+  signal_cooldown_sec: 900                # 15m same symbol+side
+  cycle_sec: 45                           # tighter watch on open bags
+  min_score_centi: 4500                   # 45.00 — stricter entries
+  max_chase_change_bps_1h: 400            # skip buy if already +4% in 1h (no chase)
+  fee_bps_per_side: 10                    # modeled estimate only; fill PnL does not double-fee
+  loss_streak_pause_buys: 3               # after 3 losing sells → pause new buys
+  loss_streak_pause_sec: 3600             # pause 1h (exits still run)
+  # Same-symbol revenge re-entry bans (analysis: IDOL/PIEVERSE/EVAA/AKE churn)
+  reentry_after_stop_sec: 10800           # 3h after stop_loss
+  reentry_after_fade_sec: 2700            # 45m after fade sell
+  reentry_after_loss_sec: 1200            # 20m after other losing sell
+  # Exit pin (operator): hard stop −3% from entry; trail −5% from peak.
+  # TP / ROI / fade OFF so winners can ride (trail owns the top). No profit claim.
+  stop_loss_bps: 300                      # 3% hard stop from entry
+  take_profit_bps: 0                      # off — do not cap winners at fixed %
+  trailing_offset_bps: 0                  # arm trail at breakeven (mark >= entry)
+  trailing_stop_bps: 500                  # sell on −5% pull from peak
+  fade_min_abs_bps: 250                   # unused while sell_setups empty
+  max_hold_sec: 0                         # off — do not force-exit riders
+  roi_ladder: []                          # off — trail owns profit-taking
+  sell_setups: []                         # no fade-watch undercut of trail
+  exec_venues:
+    - kucoin
+  require_no_risk_flags: true
+  spot_alts_soft_risk_flags:
+    - wide_range_24h
+    - vol_surge_1h
+    - vol_dry_1h
+    - below_vol_floor
+    - mtf_proxy_ws_1m
+    - mtf_diverge_1h
+    - mtf_diverge_15m
+    - mtf_diverge_5m
+    - mtf_diverge_4h
+    - wide_spread_*
+  memes_soft_risk_flags:
+    - below_vol_floor
+    - wide_range_24h
+    - vol_surge_1h
+    - mtf_diverge_1h
+    - mtf_diverge_15m
+    - mtf_diverge_5m
+    - mtf_diverge_4h
+    - wide_spread_*
+  listings_soft_risk_flags:
+    - cross_venue_live
+    - wide_range_24h
+    - vol_surge_1h
+    - mtf_diverge_1h
+    - mtf_diverge_15m
+    - wide_spread_*
+  buy_setups:
+    - buy-watch
+    - new-listing-watch
+    # long removed — was chasing already-extended moves on short cycle
+  # Majors are long-horizon only — short radar cycle does not fit BTC/ETH.
+  # Blacklist blocks auto buys; open bags still monitored for stop/TP/fade sells.
+  symbol_blacklist:
+    - BTCUSDT
+    - ETHUSDT
+  allowed_sectors:
+    - spot_alts
+    - memes
+    - listings
